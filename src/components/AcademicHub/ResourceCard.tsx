@@ -10,7 +10,12 @@ import {
   Layers,
   HelpCircle,
   Code2,
-  GitBranch
+  GitBranch,
+  Video,
+  Play,
+  GraduationCap,
+  Sparkles,
+  Clock
 } from 'lucide-react';
 import { AcademicResource, AccessibilitySettings } from '../../types';
 
@@ -22,6 +27,7 @@ interface ResourceCardProps {
   onInspectDiagram: (diagram: any, title: string) => void;
   onAskAIAboutResource: (resource: AcademicResource) => void;
   accessibility: AccessibilitySettings;
+  onWatchReel?: (resource: AcademicResource) => void;
 }
 
 export const ResourceCard: React.FC<ResourceCardProps> = ({
@@ -32,9 +38,14 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
   onInspectDiagram,
   onAskAIAboutResource,
   accessibility,
+  onWatchReel,
 }) => {
   const getTypeBadge = () => {
     switch (resource.resourceType) {
+      case 'video_lecture':
+        return { label: 'Video Lecture', icon: Video, bg: 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800' };
+      case 'open_courseware':
+        return { label: 'Open Courseware (OER)', icon: GraduationCap, bg: 'bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800' };
       case 'notes':
         return { label: 'Lecture Notes', icon: FileText, bg: 'bg-slate-100 text-slate-800 border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700' };
       case 'exam_question':
@@ -75,6 +86,22 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
             <span>{typeConfig.label}</span>
           </span>
 
+          {/* Video Duration Badge */}
+          {resource.videoDuration && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800">
+              <Clock className="w-3 h-3" />
+              <span>{resource.videoDuration}</span>
+            </span>
+          )}
+
+          {/* Institutional OER Badge (MIT OCW, Harvard, etc.) */}
+          {resource.isInstitutionalOER && resource.institutionalSource && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-900 border border-amber-300 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-700">
+              <GraduationCap className="w-3 h-3 text-amber-700 dark:text-amber-300" />
+              <span>{resource.institutionalSource.badge}</span>
+            </span>
+          )}
+
           {/* Difficulty Level */}
           <span className="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 px-2 py-0.5 rounded border border-slate-200/60 dark:border-slate-700/60">
             {resource.difficultyLevel}
@@ -114,12 +141,23 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
         <h3 
           id={`resource-title-${resource.id}`}
           onClick={() => onOpenResource(resource)}
-          className="text-base font-semibold text-slate-900 dark:text-slate-100 hover:underline cursor-pointer transition-colors leading-snug"
+          className="text-base font-semibold text-slate-900 dark:text-slate-100 hover:underline cursor-pointer transition-colors leading-snug flex items-start gap-1.5"
         >
-          {resource.title}
+          {resource.videoUrl && (
+            <Play className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-1 fill-rose-600 dark:fill-rose-400" />
+          )}
+          <span>{resource.title}</span>
         </h3>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-          {resource.courseTitle} • <span>{resource.university}</span>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-1.5">
+          <span>{resource.courseTitle}</span>
+          <span>•</span>
+          <span className="font-medium text-slate-700 dark:text-slate-300">{resource.university}</span>
+          {resource.institutionalSource?.instructor && (
+            <>
+              <span>•</span>
+              <span className="italic text-slate-600 dark:text-slate-400">{resource.institutionalSource.instructor}</span>
+            </>
+          )}
         </p>
       </div>
 
@@ -127,6 +165,32 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
       <p className="text-xs text-slate-600 dark:text-slate-300 mt-2 line-clamp-2 leading-relaxed font-normal">
         {resource.summary}
       </p>
+
+      {/* Video Chapter Preview Bar (if videoTimestamps available) */}
+      {resource.videoTimestamps && resource.videoTimestamps.length > 0 && (
+        <div className="mt-2.5 p-2 rounded-md bg-rose-50/70 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-900/60 flex flex-wrap items-center gap-2 text-xs">
+          <span className="text-[11px] font-semibold text-rose-800 dark:text-rose-300 flex items-center gap-1">
+            <Video className="w-3 h-3" />
+            <span>Key Video Chapters ({resource.videoTimestamps.length}):</span>
+          </span>
+          <div className="flex flex-wrap gap-1">
+            {resource.videoTimestamps.slice(0, 3).map((ch, idx) => (
+              <span 
+                key={idx} 
+                onClick={() => onOpenResource(resource)}
+                className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800 text-[10px] font-mono text-slate-700 dark:text-slate-300 cursor-pointer hover:border-rose-400"
+              >
+                {ch.time} {ch.title.split('&')[0].trim()}
+              </span>
+            ))}
+            {resource.videoTimestamps.length > 3 && (
+              <span className="text-[10px] text-rose-600 dark:text-rose-400 font-medium">
+                +{resource.videoTimestamps.length - 3} more
+              </span>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Industry Bridge Box */}
       {resource.modernIndustryLink && (
@@ -179,7 +243,7 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
 
       {/* Tags */}
       <div className="flex flex-wrap gap-1 mt-2.5">
-        {resource.tags.slice(0, 4).map((tag, idx) => (
+        {resource.tags.slice(0, 5).map((tag, idx) => (
           <span 
             key={idx}
             className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200/60 dark:border-slate-700/60"
@@ -205,7 +269,7 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
           <span className="text-slate-400 text-[11px]">• {resource.author.year}</span>
         </div>
 
-        {/* Actions: Upvotes, Comments, Read Full */}
+        {/* Actions: Upvotes, Comments, Read/Watch */}
         <div className="flex items-center gap-1.5">
           <button
             id={`upvote-btn-${resource.id}`}
@@ -233,10 +297,21 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
 
           <button
             id={`read-resource-btn-${resource.id}`}
-            onClick={() => onOpenResource(resource)}
-            className="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-900 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-100 text-xs font-semibold transition-colors"
+            onClick={() => {
+              if (resource.videoUrl && onWatchReel) {
+                onWatchReel(resource);
+              } else {
+                onOpenResource(resource);
+              }
+            }}
+            className={`px-2.5 py-1 rounded text-xs font-semibold transition-colors flex items-center gap-1 ${
+              resource.videoUrl 
+                ? 'bg-red-600 text-white hover:bg-red-700 shadow-xs' 
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-900 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-100'
+            }`}
           >
-            Open Document →
+            {resource.videoUrl ? <Play className="w-3 h-3 fill-current" /> : null}
+            <span>{resource.videoUrl ? 'Watch in Reels' : 'Open Document'} →</span>
           </button>
         </div>
       </div>

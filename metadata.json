@@ -1,6 +1,6 @@
 {
-  "name": "Optima",
-  "description": "AI-powered academic social network and EdTech platform for university students to bypass legacy curricula with modern peer-verified resources, Study Sync peer matching, curriculum modernization, and AI tutoring.",
+  "name": "Opitam Learning Resources Network",
+  "description": "Cross-university academic knowledge network where students sign in with Google to sync reputation points across devices, join university channels, collaborate with peers worldwide, and chat in educational groups or 1-on-1 for topic clarity.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

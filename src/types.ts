@@ -1,6 +1,22 @@
-export type NavigationTab = 'academic_hub' | 'study_sync' | 'curriculum_modernizer' | 'ai_assistant' | 'diagram_accessibility';
+export type NavigationTab = 
+  | 'academic_hub'
+  | 'academic_reels'
+  | 'university_network'
+  | 'study_chat'
+  | 'study_sync' 
+  | 'curriculum_modernizer' 
+  | 'ai_assistant' 
+  | 'diagram_accessibility'
+  | 'interactive_sandbox';
 
-export type ResourceType = 'notes' | 'exam_question' | 'cheatsheet' | 'lab_solution' | 'summary';
+export type ResourceType = 
+  | 'notes' 
+  | 'exam_question' 
+  | 'cheatsheet' 
+  | 'lab_solution' 
+  | 'summary'
+  | 'video_lecture'
+  | 'open_courseware';
 
 export interface Author {
   id: string;
@@ -12,6 +28,39 @@ export interface Author {
   reputationPoints: number;
   verifiedBadgesCount: number;
   primarySkills: string[];
+}
+
+export interface UserProfile {
+  uid: string;
+  email: string | null;
+  phoneNumber?: string | null;
+  isPhoneVerified?: boolean;
+  name: string;
+  avatar: string;
+  university: string;
+  collegeOrFaculty?: string;
+  department: string;
+  major: string;
+  academicYear: string;
+  bio: string;
+  reputationPoints: number;
+  reputationTier?: 'Bronze Scholar' | 'Silver Scholar' | 'Gold Contributor' | 'Emerald Fellow' | 'Diamond Mentor';
+  authenticityStatus?: 'unverified' | 'pending' | 'verified' | 'rejected';
+  matricNumber?: string;
+  studentIdDocumentUrl?: string;
+  studentIdDocumentName?: string;
+  authenticityVerificationDate?: string;
+  authenticityAiConfidenceScore?: number;
+  verifiedContributionsCount: number;
+  solvedDoubtsCount: number;
+  studyStreakDays: number;
+  primarySkills: string[];
+  interestedTopics: string[];
+  contactEmail?: string;
+  githubOrPortfolio?: string;
+  isOnline?: boolean;
+  createdAt: string;
+  updatedAt?: string;
 }
 
 export interface VerificationResult {
@@ -70,6 +119,18 @@ export interface AcademicResource {
   modernIndustryLink?: {
     topic: string;
     modernEquivalent: string;
+  };
+  videoUrl?: string;
+  videoDuration?: string;
+  videoPlatform?: 'youtube' | 'vimeo' | 'mit_ocw' | 'harvard_online' | 'direct';
+  videoTimestamps?: { time: string; seconds: number; title: string; summary?: string }[];
+  isInstitutionalOER?: boolean;
+  institutionalSource?: {
+    name: string;
+    badge: string;
+    instructor?: string;
+    officialUrl?: string;
+    license?: string;
   };
 }
 
@@ -154,4 +215,61 @@ export interface AccessibilitySettings {
   reduceMotion?: boolean;
   reducedMotion?: boolean;
   screenReaderOptimized?: boolean;
+}
+
+// Opitam Chat & University Network Types
+export interface ChatMessage {
+  id: string;
+  chatId: string;
+  senderId: string;
+  senderName: string;
+  senderAvatar: string;
+  senderUniversity: string;
+  senderReputation: number;
+  content: string;
+  timestamp: string;
+  topicTag?: string;
+  codeSnippet?: string;
+  formulaLatex?: string;
+  reactions?: Record<string, number>;
+  clarityHelpScore?: number;
+}
+
+export interface ChatChannel {
+  id: string;
+  name: string;
+  description: string;
+  type: 'group' | 'direct' | 'university_room';
+  universityScope?: 'my_university' | 'global_inter_university' | string;
+  topicCategory: 'Algorithms & Data Structures' | 'Systems & Operating Systems' | 'AI, ML & Data Science' | 'Mathematics & Proofs' | 'Physics & Engineering' | 'Exam Prep & Problem Clarifications' | 'General Academics';
+  participantsCount: number;
+  participantIds?: string[];
+  directPeer?: {
+    id: string;
+    name: string;
+    avatar: string;
+    university: string;
+    major: string;
+    points: number;
+  };
+  lastMessage?: string;
+  lastMessageTime?: string;
+  unreadCount?: number;
+}
+
+export interface UniversityHubInfo {
+  id: string;
+  name: string;
+  shortCode: string;
+  country: string;
+  city?: string;
+  studentCount: number;
+  verifiedNotesCount: number;
+  topCourses: string[];
+  activeDiscussionsCount: number;
+  colors?: {
+    primary: string;
+    badgeBg: string;
+    badgeText: string;
+  };
 }

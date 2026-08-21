@@ -79,6 +79,23 @@ In real-world cloud infrastructure, Raft powers key primitives such as **etcd** 
     createdAt: '2026-08-15T14:30:00Z',
     isBookmarked: true,
     hasUpvoted: true,
+    videoUrl: 'https://www.youtube.com/embed/YbZ3zDzDnrw',
+    videoDuration: '1:18:40',
+    videoPlatform: 'youtube',
+    videoTimestamps: [
+      { time: '00:00', seconds: 0, title: 'Consensus Problem & Split Brain Pitfalls', summary: 'Why 2-phase commit blocks on node failure.' },
+      { time: '18:40', seconds: 1120, title: 'Raft Leader Election & Term Invariant', summary: 'Randomized timers for heartbeat timeouts.' },
+      { time: '41:10', seconds: 2470, title: 'Log Replication & Majority Quorums', summary: 'Appending entries across replica majority.' },
+      { time: '1:02:00', seconds: 3720, title: 'Safety Proofs & Election Restrictions', summary: 'Log completeness invariant for leader election.' }
+    ],
+    isInstitutionalOER: true,
+    institutionalSource: {
+      name: 'MIT 6.824 Distributed Systems',
+      badge: 'Official MIT EECS OER',
+      instructor: 'Prof. Robert Morris',
+      officialUrl: 'https://pdos.csail.mit.edu/6.824/',
+      license: 'CC BY-NC-SA 4.0'
+    },
     modernIndustryLink: {
       topic: 'Classical 2-Phase Commit & Centralized Locking',
       modernEquivalent: 'Raft/Paxos Distributed State Machines (etcd, Kafka KRaft, CockroachDB)'
@@ -309,6 +326,755 @@ Traditional university web courses teach server-side HTML string interpolation (
       modernEquivalent: 'Modern Decoupled Frontend (React/Next.js) + Headless API Microservices'
     },
     comments: []
+  },
+  {
+    id: 'res-mit-1806',
+    title: 'MIT OCW 18.06: Linear Algebra, Eigenvalues, SVD & PCA Dimensionality Reduction',
+    courseCode: 'MIT-18.06',
+    courseTitle: 'Linear Algebra & Matrix Methods',
+    university: 'MIT OpenCourseWare (Prof. Gilbert Strang)',
+    department: 'Mathematics',
+    resourceType: 'video_lecture',
+    academicYear: 'Undergraduate / Global OER',
+    semester: 'OpenCourseWare Archive',
+    difficultyLevel: 'Intermediate',
+    isInstitutionalOER: true,
+    institutionalSource: {
+      name: 'MIT OpenCourseWare',
+      badge: 'Official MIT OCW OER',
+      instructor: 'Prof. Gilbert Strang',
+      officialUrl: 'https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/',
+      license: 'CC BY-NC-SA 4.0'
+    },
+    videoUrl: 'https://www.youtube.com/embed/7UJ4CFRGd-U',
+    videoDuration: '48:30',
+    videoPlatform: 'youtube',
+    videoTimestamps: [
+      { time: '00:00', seconds: 0, title: 'Geometry of Linear Equations & Row/Column Pictures', summary: 'Visualizing $A x = b$ as combinations of column vectors.' },
+      { time: '12:45', seconds: 765, title: 'Matrix Elimination & Pivots ($A = LU$)', summary: 'Gaussian elimination transformed into lower and upper triangular matrix factors.' },
+      { time: '26:10', seconds: 1570, title: 'The Four Fundamental Subspaces', summary: 'Column space $C(A)$, Nullspace $N(A)$, Row space $C(A^T)$, and Left Nullspace $N(A^T)$.' },
+      { time: '38:20', seconds: 2300, title: 'Eigenvalues $\\det(A - \\lambda I) = 0$ & SVD', summary: 'Diagonalization $A = S \\Lambda S^{-1}$ and Singular Value Decomposition $A = U \\Sigma V^T$.' }
+    ],
+    author: {
+      id: 'usr-mit-ocw',
+      name: 'MIT OpenCourseWare Hub',
+      avatar: 'https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?w=150&auto=format&fit=crop&q=80',
+      university: 'Massachusetts Institute of Technology',
+      major: 'Department of Mathematics',
+      year: 'OER Faculty Archive',
+      reputationPoints: 9850,
+      verifiedBadgesCount: 50,
+      primarySkills: ['Linear Algebra', 'Singular Value Decomposition', 'Matrix Calculus', 'PCA'],
+    },
+    summary: 'The world-famous MIT 18.06 linear algebra masterclass with Gilbert Strang. Covers column pictures, nullspaces, orthogonal projections, eigenvalues, and SVD decomposition for modern machine learning embeddings.',
+    content: `## MIT OCW 18.06: Linear Algebra & The Four Fundamental Subspaces
+
+### 1. The Column Picture of Matrix Multiplication
+Rather than viewing $A x = b$ as dot products of rows, think of it as a **linear combination of the column vectors** of $A$:
+
+$$A x = x_1 \\mathbf{a}_1 + x_2 \\mathbf{a}_2 + \\dots + x_n \\mathbf{a}_n = \\mathbf{b}$$
+
+This makes it immediately obvious whether a solution exists: $A x = b$ has a solution if and only if $\\mathbf{b}$ lies in the **Column Space** $C(A)$.
+
+### 2. The Fundamental Theorem of Linear Algebra (Part 1)
+For any $m \\times n$ matrix $A$ with rank $r$:
+1. $\\dim(C(A)) = r$ (Column Space in $\\mathbb{R}^m$)
+2. $\\dim(N(A)) = n - r$ (Nullspace in $\\mathbb{R}^n$)
+3. $\\dim(C(A^T)) = r$ (Row Space in $\\mathbb{R}^n$)
+4. $\\dim(N(A^T)) = m - r$ (Left Nullspace in $\\mathbb{R}^m$)
+
+**Orthogonality Invariant**:
+$$N(A) = (C(A^T))^\\perp \\quad \\text{and} \\quad N(A^T) = (C(A))^\\perp$$
+
+### 3. Singular Value Decomposition (SVD)
+Every $m \\times n$ matrix $A$ factors into orthogonal singular vectors and scaling singular values:
+
+$$A = U \\Sigma V^T = \\sum_{i=1}^r \\sigma_i \\mathbf{u}_i \\mathbf{v}_i^T$$
+
+Where:
+- $U$ contains orthonormal eigenvectors of $A A^T$.
+- $V$ contains orthonormal eigenvectors of $A^T A$.
+- $\\Sigma$ contains non-negative singular values $\\sigma_1 \\ge \\sigma_2 \\ge \\dots \\ge \\sigma_r > 0$.
+
+### Modern AI & Industry Connection
+SVD is the exact mathematical foundation behind **Principal Component Analysis (PCA)**, **Low-Rank Adaptation (LoRA)** for fine-tuning Large Language Models, and **Latent Semantic Analysis** in vector search!`,
+    tags: ['MIT OCW', 'Linear Algebra', 'Gilbert Strang', 'SVD', 'Eigenvalues', 'PCA', 'Machine Learning Foundations'],
+    diagrams: [
+      {
+        imageUrl: 'https://images.unsplash.com/photo-1509228468518-180dd4864904?w=800&auto=format&fit=crop&q=80',
+        altText: 'The Four Fundamental Subspaces diagram showing Row Space C(A^T) and Nullspace N(A) orthogonal in R^n mapping under matrix A to Column Space C(A) and Left Nullspace N(A^T) in R^m.',
+        detailedDescription: 'Geometric schema of the Four Fundamental Subspaces. In R^n, the Row space of dimension r and Nullspace of dimension n-r form orthogonal complements. Multiplying by matrix A projects any vector x into the Column space of dimension r in R^m, while the Left Nullspace of dimension m-r forms the orthogonal complement.',
+        detectedEntities: ['Row Space', 'Nullspace', 'Column Space', 'Left Nullspace', 'Orthogonal Complement'],
+        asciiStructure: `[ R^n Input Space ]                     [ R^m Output Space ]\n+--------------------+                  +--------------------+\n| Row Space C(A^T)   | ----( A x )----> | Column Space C(A)  |\n| Dim = r            |                  | Dim = r            |\n+--------------------+                  +--------------------+\n| Nullspace N(A)     | ----( A x=0 )--> | Left Null N(A^T)   |\n| Dim = n - r        |                  | Dim = m - r        |\n+--------------------+                  +--------------------+`,
+        wcagContrastCompliance: 'WCAG 2.2 AAA Compliant high-contrast geometric matrix schema.'
+      }
+    ],
+    verification: {
+      qualityScore: 100,
+      clarityScore: 99,
+      rigorScore: 100,
+      verificationBadge: 'MIT OCW Verified Gold',
+      isSpam: false,
+      summary: 'Gold-standard open educational resource authored by MIT Department of Mathematics. Unmatched clarity on the geometry of linear spaces and SVD derivations.',
+      strengths: [
+        'World standard geometric intuition for matrix subspaces.',
+        'Direct mathematical derivations with LaTeX and LoRA connection.',
+        'High-definition video lectures with chapter markers.'
+      ],
+      suggestions: [
+        'Check out MIT OCW 18.065 Matrix Methods for Data Analysis for deeper ML applications.'
+      ],
+      verifiedAt: '2026-08-20'
+    },
+    upvotes: 890,
+    views: 6420,
+    downloads: 1450,
+    createdAt: '2026-08-20T08:00:00Z',
+    isBookmarked: true,
+    hasUpvoted: true,
+    modernIndustryLink: {
+      topic: 'Classical Matrix Inversion & Cramer\'s Rule',
+      modernEquivalent: 'Singular Value Decomposition (SVD), LoRA LLM Weight Factorization & PCA'
+    },
+    comments: [
+      {
+        id: 'c-mit-1',
+        author: {
+          id: 'usr-jordan',
+          name: 'Jordan Taylor',
+          avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
+          university: 'UC Berkeley',
+          major: 'Computer Science',
+          year: 'Senior (4th Year)',
+          reputationPoints: 1430,
+          verifiedBadgesCount: 11,
+          primarySkills: ['Algorithms', 'Python', 'Competitive Programming', 'Graph Theory'],
+        },
+        content: 'Gilbert Strang\'s explanation of the 4 fundamental subspaces is timeless. Having this right inside the study platform alongside Raft and DP simulations is amazing!',
+        timestamp: '1 day ago',
+        upvotes: 62
+      }
+    ]
+  },
+  {
+    id: 'res-harv-cs50',
+    title: 'Harvard CS50: Memory Management, Pointers, Stack vs Heap & Valgrind Debugging',
+    courseCode: 'HARV-CS50',
+    courseTitle: 'Introduction to Computer Science (CS50x)',
+    university: 'Harvard University / Harvard Online (Prof. David J. Malan)',
+    department: 'Computer Science',
+    resourceType: 'video_lecture',
+    academicYear: 'Open Courseware / Worldwide',
+    semester: 'Annual Open Curriculum',
+    difficultyLevel: 'Introductory',
+    isInstitutionalOER: true,
+    institutionalSource: {
+      name: 'Harvard University (CS50)',
+      badge: 'Official Harvard OpenCourseWare',
+      instructor: 'Prof. David J. Malan',
+      officialUrl: 'https://cs50.harvard.edu/x/',
+      license: 'CC BY-NC-SA 4.0 (Harvard Open Learning)'
+    },
+    videoUrl: 'https://www.youtube.com/embed/zYierUhWZZoj',
+    videoDuration: '1:45:10',
+    videoPlatform: 'youtube',
+    videoTimestamps: [
+      { time: '00:00', seconds: 0, title: 'Introduction to Hexadecimal & Memory Addresses', summary: 'How byte addresses are structured in modern RAM.' },
+      { time: '18:30', seconds: 1110, title: 'Pointers & Dereferencing (*p and &n)', summary: 'Declaring pointer variables, dereference operators, and memory safety.' },
+      { time: '42:15', seconds: 2535, title: 'Dynamic Memory Allocation (malloc, free)', summary: 'Requesting heap memory and preventing memory leaks with Valgrind.' },
+      { time: '1:12:00', seconds: 4320, title: 'Buffer Overflows & Stack Smashing', summary: 'Understanding security vulnerabilities in legacy unmanaged code.' }
+    ],
+    author: {
+      id: 'usr-harvard-cs50',
+      name: 'Harvard CS50 Team',
+      avatar: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=150&auto=format&fit=crop&q=80',
+      university: 'Harvard University',
+      major: 'Division of Continuing Education',
+      year: 'Open Faculty Archive',
+      reputationPoints: 12400,
+      verifiedBadgesCount: 65,
+      primarySkills: ['C', 'Memory Safety', 'Pointers', 'Data Structures', 'Python', 'SQL'],
+    },
+    summary: 'The iconic Harvard CS50 lecture on memory, pointers, malloc, segmentation faults, and Valgrind memory leak inspection delivered by Prof. David J. Malan.',
+    content: `## Harvard CS50: Memory, Pointers, and Dynamic Allocation
+
+### 1. Hexadecimal & Memory Addresses
+In computer memory, every byte has a unique physical address. We write addresses in hexadecimal ($0\\text{x}0$ through $0\\text{xF}$) because 1 hex digit represents exactly 4 bits (a nibble), and 2 hex digits represent 1 byte ($8$ bits, $0\\text{x}00$ to $0\\text{xFF}$).
+
+\`\`\`c
+int n = 50;
+int *p = &n; // p stores the memory address of n
+printf("%p\\n", p);  // e.g. 0x7ffd5e0a1234
+printf("%i\\n", *p); // dereference: prints 50
+\`\`\`
+
+### 2. Memory Layout in a Process
+When a program executes in virtual memory:
+\`\`\`
++-----------------------+ High Memory Addresses (0xFFFFFFFFFFFFFFFF)
+| Environment & Args    |
++-----------------------+
+| Stack (Local Vars)    |  v (grows downward)
+|                       |
+|        [ Free Space ] |
+|                       |
+| Heap (malloc / free)  |  ^ (grows upward)
++-----------------------+
+| BSS (Uninitialized)   |
++-----------------------+
+| Data (Initialized)    |
++-----------------------+
+| Text (Machine Code)   | Low Memory Addresses (0x0000000000000000)
++-----------------------+
+\`\`\`
+
+### 3. Dynamic Allocation Invariants & Leak Checking
+- **malloc(size)** allocates contiguous memory on the Heap.
+- **free(ptr)** releases it back to the OS allocator.
+- Failing to call \`free\` causes a **Memory Leak**.
+- Using memory after \`free\` causes a **Use-After-Free (UAF)** security exploit.
+
+Inspect with Valgrind:
+\`\`\`bash
+valgrind --leak-check=full ./my_program
+\`\`\`
+
+### Modern Industry Connection
+In modern systems, understanding raw memory layout is essential when writing high-performance code in **Rust** (which automates memory cleanup via the Borrow Checker without a garbage collector) or building zero-copy network buffers.`,
+    tags: ['Harvard CS50', 'David Malan', 'C Programming', 'Pointers', 'Memory Management', 'Valgrind', 'Stack vs Heap'],
+    diagrams: [
+      {
+        imageUrl: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=800&auto=format&fit=crop&q=80',
+        altText: 'Process Virtual Memory Layout diagram showing Stack growing downward towards Heap growing upward, with Data and Text segment at the bottom.',
+        detailedDescription: 'Architectural diagram of process address space. High addresses contain command-line arguments and environment variables. The Call Stack grows downward with each function frame. The Heap grows upward with each dynamic malloc call. The Data segment holds static variables, and Text holds compiled binary instructions.',
+        detectedEntities: ['Stack Segment', 'Heap Segment', 'Data Segment', 'Text Segment', 'Pointers', 'Virtual Memory'],
+        asciiStructure: `[ HIGH MEMORY ]\n| Arguments & Env |\n| Stack (Frames)  | v (grows down)\n|      ...        |\n| Heap (malloc)   | ^ (grows up)\n| Data & BSS      |\n| Text (Code)     |\n[ LOW MEMORY  ]`,
+        wcagContrastCompliance: 'WCAG 2.2 AAA Compliant process memory schema.'
+      }
+    ],
+    verification: {
+      qualityScore: 100,
+      clarityScore: 100,
+      rigorScore: 98,
+      verificationBadge: 'Harvard Open Verified',
+      isSpam: false,
+      summary: 'Pristine educational resource with world-renowned pedagogical clarity. Teaches low-level pointer arithmetic with clear ASCII memory visualizers.',
+      strengths: ['Unrivaled visual analogies for pointers', 'Covers Valgrind automated memory profiling'],
+      suggestions: ['Add comparison with Rust RAII ownership model'],
+      verifiedAt: '2026-08-20'
+    },
+    upvotes: 1120,
+    views: 8930,
+    downloads: 2310,
+    createdAt: '2026-08-20T10:00:00Z',
+    isBookmarked: true,
+    hasUpvoted: true,
+    modernIndustryLink: {
+      topic: 'Manual Pointer Arithmetic & Segmentation Faults',
+      modernEquivalent: 'Rust Memory Safety, RAII Smart Pointers, and Zero-Copy WebAssembly Runtimes'
+    },
+    comments: []
+  },
+  {
+    id: 'res-mit-6006',
+    title: 'MIT OCW 6.006: Advanced Dynamic Programming, Bellman-Ford & Dijkstra Shortest Path Proofs',
+    courseCode: 'MIT-6.006',
+    courseTitle: 'Introduction to Algorithms',
+    university: 'MIT OpenCourseWare (Prof. Erik Demaine & Srini Devadas)',
+    department: 'Electrical Engineering & Computer Science',
+    resourceType: 'open_courseware',
+    academicYear: 'Undergraduate / Global OER',
+    semester: 'OpenCourseWare Archive',
+    difficultyLevel: 'Advanced',
+    isInstitutionalOER: true,
+    institutionalSource: {
+      name: 'MIT OpenCourseWare',
+      badge: 'Official MIT OCW OER',
+      instructor: 'Prof. Erik Demaine',
+      officialUrl: 'https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/',
+      license: 'CC BY-NC-SA 4.0'
+    },
+    videoUrl: 'https://www.youtube.com/embed/OQ5jsbhAv_M',
+    videoDuration: '52:40',
+    videoPlatform: 'youtube',
+    videoTimestamps: [
+      { time: '00:00', seconds: 0, title: 'Single-Source Shortest Paths & Edge Relaxation', summary: 'The triangle inequality $d[v] \\le d[u] + w(u, v)$ and relaxation step.' },
+      { time: '14:20', seconds: 860, title: 'Dijkstra Algorithm with Min-Heap Priority Queues', summary: '$\\mathcal{O}((V + E) \\log V)$ non-negative weight shortest path derivation.' },
+      { time: '29:50', seconds: 1790, title: 'Bellman-Ford & Negative Weight Cycles', summary: '$\\mathcal{O}(V \\cdot E)$ dynamic programming relaxation across $|V|-1$ passes.' },
+      { time: '44:10', seconds: 2650, title: 'DAG Shortest Path with Topological Sort', summary: 'Linear time $\\mathcal{O}(V + E)$ shortest paths on Directed Acyclic Graphs.' }
+    ],
+    author: {
+      id: 'usr-mit-eecs',
+      name: 'MIT EECS Algorithms Group',
+      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+      university: 'MIT EECS',
+      major: 'Computer Science',
+      year: 'Faculty Courseware',
+      reputationPoints: 8900,
+      verifiedBadgesCount: 42,
+      primarySkills: ['Graph Theory', 'Dynamic Programming', 'Complexity Proofs', 'Data Structures'],
+    },
+    summary: 'The landmark MIT 6.006 lecture on graph shortest paths, the 5-step Dynamic Programming framework (Subproblems, Guess, Recurrence, Topo-order, Original problem), and edge relaxation proofs.',
+    content: `## MIT 6.006: Shortest Paths and Dynamic Programming
+
+### 1. The 5-Step MIT Dynamic Programming Framework (SRTBOT)
+1. **Subproblems**: Define the set of subproblems $\\text{DP}(i)$ and count them.
+2. **Relate**: Formulate the recurrence relation $\\text{DP}(i) = \\min / \\max (\\dots)$.
+3. **Topo-order**: Ensure subproblem dependencies form a Directed Acyclic Graph (DAG) to avoid infinite loops.
+4. **Base Cases**: Identify trivial starting answers.
+5. **Original Problem**: Solve the overarching query using the computed table.
+6. **Time Analysis**: $(\\# \\text{ subproblems}) \\times (\\text{time per subproblem})$.
+
+### 2. Edge Relaxation Invariant
+\`\`\`python
+def relax(u, v, w):
+    if dist[v] > dist[u] + w:
+        dist[v] = dist[u] + w
+        parent[v] = u
+\`\`\`
+
+**Upper Bound Property**: For all vertices $v$, $dist[v] \\ge \\delta(s, v)$ throughout execution, and once $dist[v] = \\delta(s, v)$, it never increases.
+
+### 3. Comparison of Shortest Path Algorithms
+| Algorithm | Graph Constraints | Time Complexity | Strategy |
+| :--- | :--- | :--- | :--- |
+| **BFS** | Unweighted ($w = 1$) | $\\mathcal{O}(V + E)$ | Queue / FIFO |
+| **DAG Shortest Path** | Acyclic (no cycles) | $\\mathcal{O}(V + E)$ | Topological Sort |
+| **Dijkstra** | Non-negative weights ($w \\ge 0$) | $\\mathcal{O}((V + E) \\log V)$ | Greedy Min-Heap |
+| **Bellman-Ford** | Any weights (detects neg cycles) | $\\mathcal{O}(V \\cdot E)$ | Dynamic Programming |
+| **Floyd-Warshall** | All-Pairs Shortest Paths | $\\mathcal{O}(V^3)$ | 3D Matrix DP |`,
+    tags: ['MIT OCW', '6.006', 'Algorithms', 'Erik Demaine', 'Dynamic Programming', 'Dijkstra', 'Bellman-Ford'],
+    verification: {
+      qualityScore: 99,
+      clarityScore: 98,
+      rigorScore: 100,
+      verificationBadge: 'MIT OCW Verified Gold',
+      isSpam: false,
+      summary: 'The quintessential algorithm courseware. Masterful SRTBOT framework for dissecting any competitive programming or academic exam DP problem.',
+      strengths: ['SRTBOT 5-step framework', 'Rigorous proofs of edge relaxation invariants'],
+      suggestions: ['Pair with interactive Bellman-Ford step-through sandbox in our Simulation Lab'],
+      verifiedAt: '2026-08-20'
+    },
+    upvotes: 780,
+    views: 5210,
+    downloads: 1230,
+    createdAt: '2026-08-20T12:00:00Z',
+    isBookmarked: false,
+    hasUpvoted: true,
+    modernIndustryLink: {
+      topic: 'Basic Graph Matrix Traversals',
+      modernEquivalent: 'Global BGP Routing Engines, Google Maps / OpenStreetMap Routing & Financial Arbitrage Loops'
+    },
+    comments: []
+  },
+  {
+    id: 'res-harv-math21',
+    title: 'Harvard Math 21a: Multivariable Calculus, Vector Fields, Stokes\' Theorem & Gradient Descent',
+    courseCode: 'HARV-MATH21',
+    courseTitle: 'Multivariable Calculus & Vector Analysis',
+    university: 'Harvard University / Harvard Mathematics (Prof. Oliver Knill)',
+    department: 'Mathematics',
+    resourceType: 'open_courseware',
+    academicYear: 'Undergraduate / Global OER',
+    semester: 'Open Curriculum',
+    difficultyLevel: 'Rigorous Proof',
+    isInstitutionalOER: true,
+    institutionalSource: {
+      name: 'Harvard University Department of Mathematics',
+      badge: 'Official Harvard Mathematics OER',
+      instructor: 'Prof. Oliver Knill',
+      officialUrl: 'https://people.math.harvard.edu/~knill/',
+      license: 'CC BY-NC-SA 4.0'
+    },
+    videoUrl: 'https://www.youtube.com/embed/5T5z4d3sL4k',
+    videoDuration: '46:15',
+    videoPlatform: 'youtube',
+    videoTimestamps: [
+      { time: '00:00', seconds: 0, title: 'Gradient Vectors $\\nabla f$ & Directional Derivatives', summary: 'Why gradient points in the direction of maximum ascent.' },
+      { time: '15:20', seconds: 920, title: 'Lagrange Multipliers for Constrained Optimization', summary: '$\\nabla f = \\lambda \\nabla g$ tangent level curve alignment.' },
+      { time: '31:00', seconds: 1860, title: 'Green\'s Theorem & 2D Flux / Circulation', summary: '$\\oint_C (P dx + Q dy) = \\iint_D (\\frac{\\partial Q}{\\partial x} - \\frac{\\partial P}{\\partial y}) dA$.' },
+      { time: '40:10', seconds: 2410, title: 'Stokes\' Theorem & Divergence Theorem in 3D', summary: 'Unifying fundamental theorems of calculus in higher dimensions.' }
+    ],
+    author: {
+      id: 'usr-harvard-math',
+      name: 'Harvard Math Department',
+      avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80',
+      university: 'Harvard University',
+      major: 'Department of Mathematics',
+      year: 'Faculty Archive',
+      reputationPoints: 7600,
+      verifiedBadgesCount: 38,
+      primarySkills: ['Multivariable Calculus', 'Stokes Theorem', 'Vector Fields', 'Differential Forms'],
+    },
+    summary: 'Comprehensive Harvard Math 21a curriculum notes and video lectures on partial derivatives, Lagrange multipliers, vector calculus, curl, divergence, and Stokes theorem.',
+    content: `## Harvard Math 21a: Multivariable Calculus & Optimization
+
+### 1. The Gradient Vector $\\nabla f$
+For a scalar field $f(x, y, z): \\mathbb{R}^3 \\to \\mathbb{R}$, the gradient vector is:
+$$\\nabla f = \\left\\langle \\frac{\\partial f}{\\partial x}, \\frac{\\partial f}{\\partial y}, \\frac{\\partial f}{\\partial z} \\right\\rangle$$
+
+**Key Theorems**:
+1. **Direction of Steepest Ascent**: The directional derivative $D_{\\mathbf{u}} f = \\nabla f \\cdot \\mathbf{u} = |\\nabla f| \\cos \\theta$ is maximized when $\\mathbf{u}$ is aligned with $\\nabla f$ ($\\|\\mathbf{u}\\| = 1$).
+2. **Orthogonality to Level Sets**: At any point $\\mathbf{x}_0$, the gradient $\\nabla f(\\mathbf{x}_0)$ is strictly perpendicular to the tangent plane of the level surface $f(x, y, z) = k$.
+
+### 2. Stokes' Theorem (The Master Formula)
+Let $S$ be an oriented piecewise-smooth surface bounded by a simple, closed curve $C = \\partial S$:
+
+$$\\oint_{\\partial S} \\mathbf{F} \\cdot d\\mathbf{r} = \\iint_S (\\nabla \\times \\mathbf{F}) \\cdot d\\mathbf{S}$$
+
+The total macroscopic circulation along the boundary curve equals the flux of microscopic curl spinning across the enclosed surface.
+
+### Modern AI & Neural Network Application
+Gradient vectors $\\nabla_\\theta \\mathcal{L}(\\theta)$ form the foundational backbone of **Stochastic Gradient Descent (SGD)**, **Adam optimizer**, and backpropagation across deep neural network loss surfaces!`,
+    tags: ['Harvard Math', 'Calculus', 'Stokes Theorem', 'Gradient Descent', 'Lagrange Multipliers', 'Vector Analysis'],
+    verification: {
+      qualityScore: 99,
+      clarityScore: 97,
+      rigorScore: 100,
+      verificationBadge: 'Harvard Open Verified',
+      isSpam: false,
+      summary: 'Superb mathematical rigor paired with clear geometric diagrams and direct bridges to modern AI optimization.',
+      strengths: ['Precise proof sketches for Green and Stokes theorems', 'Loss function gradient intuition'],
+      suggestions: ['Include Hessian matrix second-order optimization guide'],
+      verifiedAt: '2026-08-20'
+    },
+    upvotes: 640,
+    views: 4120,
+    downloads: 980,
+    createdAt: '2026-08-20T14:30:00Z',
+    isBookmarked: false,
+    hasUpvoted: false,
+    modernIndustryLink: {
+      topic: 'Classical 3D Surface Integrals',
+      modernEquivalent: 'Loss Surface Optimization in Deep Learning & Physics Engines'
+    },
+    comments: []
+  },
+  {
+    id: 'res-stan-cs229',
+    title: 'Stanford CS229: Machine Learning Foundations, Backpropagation & Convex Optimization',
+    courseCode: 'STAN-CS229',
+    courseTitle: 'Machine Learning',
+    university: 'Stanford University (Prof. Andrew Ng)',
+    department: 'Computer Science & AI',
+    resourceType: 'video_lecture',
+    academicYear: 'Graduate / Global Courseware',
+    semester: 'Autumn Open Lecture Archive',
+    difficultyLevel: 'Advanced',
+    isInstitutionalOER: true,
+    institutionalSource: {
+      name: 'Stanford University / Stanford Online',
+      badge: 'Official Stanford Open OER',
+      instructor: 'Prof. Andrew Ng',
+      officialUrl: 'https://cs229.stanford.edu/',
+      license: 'CC BY-NC-SA 4.0'
+    },
+    videoUrl: 'https://www.youtube.com/embed/jGwO_UgTS7I',
+    videoDuration: '1:14:20',
+    videoPlatform: 'youtube',
+    videoTimestamps: [
+      { time: '00:00', seconds: 0, title: 'Supervised Learning & Linear Regression Cost Function', summary: 'Deriving the Mean Squared Error (MSE) objective function.' },
+      { time: '20:15', seconds: 1215, title: 'Batch Gradient Descent vs Normal Equations', summary: 'Analytical solution $\\theta = (X^T X)^{-1} X^T y$ vs iterative SGD.' },
+      { time: '44:30', seconds: 2670, title: 'Logistic Regression & Maximum Likelihood Estimation', summary: 'Deriving sigmoid cross-entropy loss from Bernoulli likelihoods.' },
+      { time: '1:02:00', seconds: 3720, title: 'Convexity, Hessian Matrices & Newton-Raphson Method', summary: 'Second-order quadratic convergence for parameter updates.' }
+    ],
+    author: {
+      id: 'usr-stanford-ai',
+      name: 'Stanford AI Lab',
+      avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80',
+      university: 'Stanford University',
+      major: 'Department of Computer Science',
+      year: 'Faculty Archive',
+      reputationPoints: 11500,
+      verifiedBadgesCount: 58,
+      primarySkills: ['Machine Learning', 'Convex Optimization', 'Backpropagation', 'Linear Algebra'],
+    },
+    summary: 'The classic Stanford CS229 machine learning course with Andrew Ng. Derives linear and logistic regression, maximum likelihood estimation, kernel SVMs, and neural network backpropagation from first principles.',
+    content: `## Stanford CS229: Machine Learning & Mathematical Derivations
+
+### 1. Linear Regression & The Normal Equations
+Given design matrix $X \\in \\mathbb{R}^{m \\times n}$ and target vector $y \\in \\mathbb{R}^m$, the cost function is:
+
+$$J(\\theta) = \\frac{1}{2} (X\\theta - y)^T (X\\theta - y)$$
+
+Taking the matrix derivative $\\nabla_\\theta J(\\theta) = X^T X \\theta - X^T y = 0$ yields the exact closed-form analytical solution:
+
+$$\\theta^* = (X^T X)^{-1} X^T y$$
+
+### 2. Logistic Regression via Maximum Likelihood Estimation (MLE)
+For binary classification with hypothesis $h_\\theta(x) = g(\\theta^T x) = \\frac{1}{1 + e^{-\\theta^T x}}$:
+
+$$L(\\theta) = \\prod_{i=1}^m (h_\\theta(x^{(i)}))^{y^{(i)}} (1 - h_\\theta(x^{(i)}))^{1 - y^{(i)}}$$
+
+Taking the negative log-likelihood gives the **Binary Cross-Entropy Loss**:
+
+$$\\ell(\\theta) = - \\sum_{i=1}^m \\left[ y^{(i)} \\log h_\\theta(x^{(i)}) + (1 - y^{(i)}) \\log (1 - h_\\theta(x^{(i)})) \\right]$$
+
+### 3. Gradient Update Rule
+Remarkably, taking the gradient $\\nabla_\\theta \\ell(\\theta)$ yields the identical visual update form as linear regression:
+
+$$\\theta_j := \\theta_j - \\alpha \\sum_{i=1}^m \\left( h_\\theta(x^{(i)}) - y^{(i)} \\right) x_j^{(i)}$$`,
+    tags: ['Stanford CS229', 'Andrew Ng', 'Machine Learning', 'Logistic Regression', 'Gradient Descent', 'Convex Optimization'],
+    verification: {
+      qualityScore: 100,
+      clarityScore: 99,
+      rigorScore: 100,
+      verificationBadge: 'Stanford Open Verified',
+      isSpam: false,
+      summary: 'The gold standard worldwide for machine learning foundations. Rigorous mathematical derivations with full probabilistic proofs.',
+      strengths: ['First-principles derivation of Normal Equations and MLE', 'Clear matrix calculus step-throughs'],
+      suggestions: ['Pair with modern Transformer attention matrix mechanics'],
+      verifiedAt: '2026-08-20'
+    },
+    upvotes: 950,
+    views: 7340,
+    downloads: 1890,
+    createdAt: '2026-08-20T16:00:00Z',
+    isBookmarked: true,
+    hasUpvoted: true,
+    modernIndustryLink: {
+      topic: 'Simple Black-box Scikit-Learn Scripts',
+      modernEquivalent: 'Custom PyTorch Loss Functions, LLM Training Loops & Convex Optimization'
+    },
+    comments: []
+  },
+  {
+    id: 'res-mit-801',
+    title: 'MIT OCW 8.01: Conservation of Energy, Pendulum Physics & Newton\'s Gravitational Law',
+    courseCode: 'MIT-8.01',
+    courseTitle: 'Physics I: Classical Mechanics',
+    university: 'MIT OpenCourseWare (Prof. Walter Lewin)',
+    department: 'Physics',
+    resourceType: 'video_lecture',
+    academicYear: 'Undergraduate / Global OER',
+    semester: 'OpenCourseWare Archive',
+    difficultyLevel: 'Introductory',
+    isInstitutionalOER: true,
+    institutionalSource: {
+      name: 'MIT Department of Physics',
+      badge: 'Official MIT Physics OER',
+      instructor: 'Prof. Walter Lewin',
+      officialUrl: 'https://ocw.mit.edu/courses/8-01sc-classical-mechanics-fall-2016/',
+      license: 'CC BY-NC-SA 4.0'
+    },
+    videoUrl: 'https://www.youtube.com/embed/wWnfJ0-xXRE',
+    videoDuration: '49:15',
+    videoPlatform: 'youtube',
+    videoTimestamps: [
+      { time: '00:00', seconds: 0, title: 'Work, Kinetic Energy & Gravitational Potential', summary: '$W = \\int \\vec{F} \\cdot d\\vec{r} = \\Delta K$.' },
+      { time: '16:30', seconds: 990, title: 'Conservative Forces & Energy Conservation', summary: '$E_{total} = K + U = \\text{constant}$ invariant.' },
+      { time: '32:15', seconds: 1935, title: 'The Famous Wrecking Ball Pendulum Demonstration', summary: 'Trusting physics with zero initial velocity release.' },
+      { time: '42:00', seconds: 2520, title: 'Non-Conservative Friction & Thermal Losses', summary: 'Dissipative damping in physical oscillators.' }
+    ],
+    author: {
+      id: 'usr-mit-physics',
+      name: 'MIT Physics Department',
+      avatar: 'https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=150&auto=format&fit=crop&q=80',
+      university: 'Massachusetts Institute of Technology',
+      major: 'Department of Physics',
+      year: 'Faculty Archive',
+      reputationPoints: 10400,
+      verifiedBadgesCount: 52,
+      primarySkills: ['Classical Mechanics', 'Work & Energy', 'Gravitation', 'Harmonic Oscillators'],
+    },
+    summary: 'The iconic MIT physics lecture on the conservation of mechanical energy with Walter Lewin\'s world-famous pendulum experiment.',
+    content: `## MIT 8.01: Conservation of Mechanical Energy
+
+### 1. Work-Kinetic Energy Theorem
+Work done by the net force equals change in kinetic energy:
+$$W_{net} = \\int_{\\mathbf{r}_1}^{\\mathbf{r}_2} \\mathbf{F}_{net} \\cdot d\\mathbf{r} = \\frac{1}{2} m v_2^2 - \\frac{1}{2} m v_1^2 = \\Delta K$$
+
+### 2. Conservative Forces & Potential Energy
+For gravitational and spring forces where $\\nabla \\times \\mathbf{F} = 0$:
+$$U(\\mathbf{r}) = - \\int_{\\mathbf{r}_0}^\\mathbf{r} \\mathbf{F} \\cdot d\\mathbf{r}$$
+$$E = K + U = \\frac{1}{2} m v^2 + m g h = \\text{constant}$$
+
+### 3. The Pendulum Demonstration
+When released from rest at height $h_0$ with velocity $v_0 = 0$:
+$$m g h_0 = \\frac{1}{2} m v(t)^2 + m g h(t)$$
+The pendulum will never reach a height $h > h_0$. Prof. Lewin puts his chin on the line to prove the conservation of energy invariant!`,
+    tags: ['MIT OCW', 'Physics', 'Walter Lewin', 'Energy Conservation', 'Classical Mechanics', 'Newtonian Physics'],
+    verification: {
+      qualityScore: 100,
+      clarityScore: 100,
+      rigorScore: 99,
+      verificationBadge: 'MIT OCW Verified Gold',
+      isSpam: false,
+      summary: 'Timeless pedagogical demonstration of energy conservation and physical intuition.',
+      strengths: ['Unrivaled experimental demonstration', 'Flawless mathematical formulation'],
+      suggestions: ['Add Lagrangian mechanics formulation note for advanced students'],
+      verifiedAt: '2026-08-20'
+    },
+    upvotes: 1420,
+    views: 11200,
+    downloads: 3100,
+    createdAt: '2026-08-20T17:00:00Z',
+    isBookmarked: true,
+    hasUpvoted: true,
+    modernIndustryLink: {
+      topic: 'Simple Free-Fall Equations',
+      modernEquivalent: 'Physics Engines in Game Development (Unreal/Unity PhysX) & Aerospace Trajectory Optimization'
+    },
+    comments: []
+  },
+  {
+    id: 'res-harv-cs50-scratch',
+    title: 'Harvard CS50x Lecture 0: Computational Thinking, Binary Representation & Algorithmic Problem Solving',
+    courseCode: 'HARV-CS50-0',
+    courseTitle: 'Introduction to Computer Science',
+    university: 'Harvard University / Harvard Online (Prof. David J. Malan)',
+    department: 'Computer Science',
+    resourceType: 'video_lecture',
+    academicYear: 'Open Courseware / Global',
+    semester: 'Annual Open Curriculum',
+    difficultyLevel: 'Introductory',
+    isInstitutionalOER: true,
+    institutionalSource: {
+      name: 'Harvard University (CS50)',
+      badge: 'Official Harvard OpenCourseWare',
+      instructor: 'Prof. David J. Malan',
+      officialUrl: 'https://cs50.harvard.edu/x/2026/weeks/0/',
+      license: 'CC BY-NC-SA 4.0'
+    },
+    videoUrl: 'https://www.youtube.com/embed/2t3_o9r-l00',
+    videoDuration: '1:52:30',
+    videoPlatform: 'youtube',
+    videoTimestamps: [
+      { time: '00:00', seconds: 0, title: 'What is Computer Science? Inputs, Outputs & Black Box', summary: 'Defining algorithms as step-by-step instructions for solving problems.' },
+      { time: '14:20', seconds: 860, title: 'Binary Representation (Bits, Bytes & ASCII/Unicode)', summary: 'How transistors represent numbers, letters, emojis, and colors.' },
+      { time: '38:40', seconds: 2320, title: 'Searching Algorithms & Logarithmic Complexity $\\mathcal{O}(\\log n)$', summary: 'Tearing the phone book in half to find a name.' },
+      { time: '1:05:00', seconds: 3900, title: 'Building Interactive Loops & Threads in Scratch', summary: 'Variables, conditionals, loops, and visual event-driven programming.' }
+    ],
+    author: {
+      id: 'usr-harvard-cs50',
+      name: 'Harvard CS50 Team',
+      avatar: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=150&auto=format&fit=crop&q=80',
+      university: 'Harvard University',
+      major: 'Division of Continuing Education',
+      year: 'Open Faculty Archive',
+      reputationPoints: 12400,
+      verifiedBadgesCount: 65,
+      primarySkills: ['C', 'Memory Safety', 'Pointers', 'Data Structures', 'Python', 'SQL'],
+    },
+    summary: 'The electric opening lecture of Harvard CS50 with David J. Malan. Covers binary representation, ASCII encoding, divide-and-conquer binary search, and algorithmic thinking.',
+    content: `## Harvard CS50: Lecture 0 Computational Thinking
+
+### 1. The Representation of Information
+Computers operate on electrical voltages mapped to binary digits ($0$ or $1$):
+- **Base 10 (Decimal)**: $123 = 1 \\cdot 10^2 + 2 \\cdot 10^1 + 3 \\cdot 10^0$
+- **Base 2 (Binary)**: $0111_2 = 0 \\cdot 8 + 1 \\cdot 4 + 1 \\cdot 2 + 1 \\cdot 1 = 7_{10}$
+
+### 2. Binary Search & Time Complexity
+To find an item in an alphabetized list of size $n$:
+- **Linear Search**: Checks $1, 2, \\dots, n$. Worst-case time $\\mathcal{O}(n)$.
+- **Binary Search**: Splits list in half each step. Worst-case time $\\mathcal{O}(\\log_2 n)$.
+
+For $4,000,000,000$ items ($4$ billion), linear search takes $4$ billion steps; binary search takes only **32 steps**!`,
+    tags: ['Harvard CS50', 'David Malan', 'Computational Thinking', 'Binary Search', 'Scratch', 'Algorithms 101'],
+    verification: {
+      qualityScore: 100,
+      clarityScore: 100,
+      rigorScore: 98,
+      verificationBadge: 'Harvard Open Verified',
+      isSpam: false,
+      summary: 'Electrifying introduction to computer science. The phone book tearing demonstration makes O(log n) unforgettable.',
+      strengths: ['Unbeatable pedagogical pacing', 'Engaging visual props and live audience participation'],
+      suggestions: ['Proceed to Harvard CS50 Week 1 for C memory and compilation'],
+      verifiedAt: '2026-08-20'
+    },
+    upvotes: 1850,
+    views: 14500,
+    downloads: 4200,
+    createdAt: '2026-08-20T18:30:00Z',
+    isBookmarked: true,
+    hasUpvoted: true,
+    modernIndustryLink: {
+      topic: 'Basic Math & Counting',
+      modernEquivalent: 'Distributed B-Trees, Database Indexing & Scalable System Architecture'
+    },
+    comments: []
+  },
+  {
+    id: 'res-mit-60001',
+    title: 'MIT OCW 6.0001: Introduction to Computer Science and Python Programming',
+    courseCode: 'MIT-6.0001',
+    courseTitle: 'Introduction to Computer Science and Programming in Python',
+    university: 'MIT OpenCourseWare (Prof. John Guttag & Dr. Ana Bell)',
+    department: 'Electrical Engineering & Computer Science',
+    resourceType: 'video_lecture',
+    academicYear: 'Undergraduate / Global OER',
+    semester: 'OpenCourseWare Archive',
+    difficultyLevel: 'Introductory',
+    isInstitutionalOER: true,
+    institutionalSource: {
+      name: 'MIT OpenCourseWare',
+      badge: 'Official MIT OCW OER',
+      instructor: 'Prof. John Guttag & Dr. Ana Bell',
+      officialUrl: 'https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/',
+      license: 'CC BY-NC-SA 4.0'
+    },
+    videoUrl: 'https://www.youtube.com/embed/nykOeWgQcHM',
+    videoDuration: '50:20',
+    videoPlatform: 'youtube',
+    videoTimestamps: [
+      { time: '00:00', seconds: 0, title: 'What is Computation & Knowledge (Declarative vs Imperative)', summary: 'Difference between what is true vs recipe for computing it.' },
+      { time: '12:15', seconds: 735, title: 'Python Objects, Types & Memory Bindings', summary: 'Integers, floats, booleans, and variable pointer binding.' },
+      { time: '28:30', seconds: 1710, title: 'Control Flow: Branching (if/elif/else) & Truthiness', summary: 'Conditional execution paths and short-circuit evaluation.' },
+      { time: '41:00', seconds: 2460, title: 'Iteration: While & For Loops with Loop Invariants', summary: 'Termination conditions and decrementing functions.' }
+    ],
+    author: {
+      id: 'usr-mit-eecs',
+      name: 'MIT EECS Department',
+      avatar: 'https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?w=150&auto=format&fit=crop&q=80',
+      university: 'Massachusetts Institute of Technology',
+      major: 'Electrical Engineering & Computer Science',
+      year: 'Faculty Archive',
+      reputationPoints: 9400,
+      verifiedBadgesCount: 48,
+      primarySkills: ['Python', 'Computation', 'Algorithms', 'Scientific Computing'],
+    },
+    summary: 'The flagship MIT introduction to computation, object-oriented concepts, and Python programming with John Guttag and Ana Bell.',
+    content: `## MIT 6.0001: Introduction to Computation and Python
+
+### 1. Declarative vs Imperative Knowledge
+- **Declarative Knowledge**: Statements of fact ($y = \\sqrt{x}$ such that $y \\times y = x$ and $y \\ge 0$). Doesn't tell you *how* to find $y$.
+- **Imperative Knowledge**: A recipe or sequence of mechanical steps for deduction (e.g. Newton-Raphson approximation $g_{new} = \\frac{g + x/g}{2}$).
+
+### 2. Python Variable Binding Invariant
+In Python, variables do not "contain" values in memory like in C; they are **pointers/bindings** pointing to immutable or mutable objects on the heap.
+
+\`\`\`python
+a = [1, 2, 3]
+b = a  # b points to the exact same list object in memory!
+b.append(4)
+print(a)  # Outputs [1, 2, 3, 4]
+\`\`\`
+
+### 3. Loop Termination Proof
+Every \`while\` loop must have a **decrementing function** that maps the state to non-negative integers that strictly decreases on every iteration. When it reaches 0, the loop terminates.`,
+    tags: ['MIT OCW', 'Python', 'John Guttag', 'Ana Bell', 'Intro to CS', 'Loop Invariants'],
+    verification: {
+      qualityScore: 99,
+      clarityScore: 99,
+      rigorScore: 98,
+      verificationBadge: 'MIT OCW Verified Gold',
+      isSpam: false,
+      summary: 'Essential foundation for any programmer. Teaches algorithmic rigor and pythonic mental models from lecture one.',
+      strengths: ['Clear distinction between declarative and imperative computation', 'Memory binding visual models'],
+      suggestions: ['Proceed to 6.0002 for data structures and simulation algorithms'],
+      verifiedAt: '2026-08-20'
+    },
+    upvotes: 1180,
+    views: 8640,
+    downloads: 2450,
+    createdAt: '2026-08-20T19:00:00Z',
+    isBookmarked: true,
+    hasUpvoted: false,
+    modernIndustryLink: {
+      topic: 'Manual Procedural Scripts',
+      modernEquivalent: 'Python Data Science Ecosystem (NumPy, PyTorch, Pandas, FastAPI)'
+    },
+    comments: []
   }
 ];
 
@@ -482,10 +1248,15 @@ export const INITIAL_MODERNIZATION_PLANS: ModernizationPlan[] = [
 ];
 
 export const AVAILABLE_COURSES = [
-  { code: 'CS301', title: 'Design & Analysis of Algorithms', dept: 'Computer Science', count: 18 },
+  { code: 'MIT-6.006', title: 'Introduction to Algorithms (MIT OCW)', dept: 'Computer Science', count: 42 },
+  { code: 'HARV-CS50', title: 'Intro to Computer Science (Harvard CS50x)', dept: 'Computer Science', count: 48 },
+  { code: 'MIT-18.06', title: 'Linear Algebra & Matrix Methods (MIT OCW)', dept: 'Mathematics', count: 35 },
+  { code: 'HARV-MATH21', title: 'Multivariable Calculus & Analysis (Harvard)', dept: 'Mathematics', count: 26 },
+  { code: 'CSC301', title: 'Object Oriented Analysis & Algorithms (UNILAG/UI)', dept: 'Computer Science', count: 38 },
+  { code: 'MAT201', title: 'Real Analysis & Calculus II (Nigerian Curricula)', dept: 'Mathematics', count: 29 },
+  { code: 'CPE305', title: 'Digital Logic & Microprocessors (OAU/FUTA)', dept: 'Computer Engineering', count: 22 },
   { code: 'CS440', title: 'Distributed Systems & Cloud Computing', dept: 'Computer Science', count: 24 },
-  { code: 'MATH220', title: 'Real Analysis & Pure Mathematics', dept: 'Mathematics', count: 15 },
   { code: 'SE350', title: 'Software Engineering & Web Architecture', dept: 'Software Engineering', count: 29 },
-  { code: 'EE210', title: 'Signals, Systems & Digital Processing', dept: 'Electrical Engineering', count: 12 },
+  { code: 'EE210', title: 'Signals, Systems & Circuit Theory', dept: 'Electrical Engineering', count: 19 },
   { code: 'AI402', title: 'Machine Learning & Neural Architectures', dept: 'Artificial Intelligence', count: 31 },
 ];

@@ -15,14 +15,31 @@ import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
 import { LowBandwidthBanner } from './components/LowBandwidthBanner';
 import { Feed } from './components/AcademicHub/Feed';
+import { AcademicReelsFeed } from './components/Reels/AcademicReelsFeed';
 import { ResourceModal } from './components/AcademicHub/ResourceModal';
 import { UploadResourceModal } from './components/AcademicHub/UploadResourceModal';
 import { StudySyncMatcher } from './components/StudySync/StudySyncMatcher';
 import { CurriculumModernizerView } from './components/CurriculumModernizer/CurriculumModernizerView';
 import { AIAssistantView } from './components/AIAssistant/AIAssistantView';
 import { DiagramAccessibilityInspector } from './components/AccessibilityStudio/DiagramAccessibilityInspector';
+import { SimulationPlayground } from './components/InteractiveSandbox/SimulationPlayground';
+import { UniversityNetwork } from './components/UniversityNetwork/UniversityNetwork';
+import { StudyChatHub } from './components/Chat/StudyChatHub';
+import { EditProfileModal } from './components/Profile/EditProfileModal';
+import { UserProfileDrawer } from './components/Profile/UserProfileDrawer';
+import { AuthModal } from './components/Auth/AuthModal';
+import { useAuth } from './lib/AuthContext';
 
 export default function App() {
+  const { 
+    profile, 
+    addReputationPoints, 
+    isEditProfileOpen, 
+    setIsEditProfileOpen,
+    isAuthModalOpen,
+    setIsAuthModalOpen 
+  } = useAuth();
+
   // Navigation & View State
   const [activeTab, setActiveTab] = useState<NavigationTab>('academic_hub');
 
@@ -46,6 +63,7 @@ export default function App() {
   const [assistantQueryPrompt, setAssistantQueryPrompt] = useState<string>('');
   const [inspectorDiagram, setInspectorDiagram] = useState<any>(null);
   const [inspectorTitle, setInspectorTitle] = useState<string>('');
+  const [chatTargetTopic, setChatTargetTopic] = useState<string | undefined>(undefined);
 
   // Handlers for Resource Interactions
   const handleToggleBookmark = (id: string) => {
@@ -63,6 +81,9 @@ export default function App() {
         if (r.id === id) {
           const hasUpvoted = !r.hasUpvoted;
           const upvotes = hasUpvoted ? r.upvotes + 1 : r.upvotes - 1;
+          if (hasUpvoted) {
+            addReputationPoints(5, 'Upvoted an academic resource');
+          }
           return { ...r, hasUpvoted, upvotes };
         }
         return r;
@@ -82,15 +103,15 @@ export default function App() {
     const newComment = {
       id: 'cmt-' + Date.now(),
       author: {
-        id: 'usr-current',
-        name: 'You (Student)',
-        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-        university: 'Stanford / Optima Academic Network',
-        year: 'Senior',
-        major: 'Computer Science',
-        reputationPoints: 450,
-        verifiedBadgesCount: 4,
-        primarySkills: ['TypeScript', 'Algorithms'],
+        id: profile.uid,
+        name: profile.name,
+        avatar: profile.avatar,
+        university: profile.university,
+        year: profile.academicYear,
+        major: profile.major || 'Computer Science',
+        reputationPoints: profile.reputationPoints,
+        verifiedBadgesCount: profile.verifiedContributionsCount || 4,
+        primarySkills: profile.primarySkills || ['Algorithms', 'Systems'],
       },
       content: contentText,
       timestamp: 'Just now',
@@ -104,6 +125,8 @@ export default function App() {
     if (selectedResource && selectedResource.id === resourceId) {
       setSelectedResource(prev => prev ? { ...prev, comments: [...prev.comments, newComment] } : null);
     }
+
+    addReputationPoints(15, 'Contributed comment / clarification to academic resource');
   };
 
   const handleAddResource = (newResData: Partial<AcademicResource>) => {
@@ -112,8 +135,8 @@ export default function App() {
       title: newResData.title || 'Untitled Resource',
       courseCode: newResData.courseCode || 'CS301',
       courseTitle: newResData.courseTitle || 'Computer Science Course',
-      university: newResData.university || 'University Academic Hub',
-      department: newResData.department || 'Computer Science & Engineering',
+      university: newResData.university || profile.university,
+      department: newResData.department || profile.department || 'Computer Science',
       resourceType: newResData.resourceType || 'notes',
       academicYear: newResData.academicYear || '2026',
       semester: newResData.semester || 'Current Term',
@@ -122,15 +145,15 @@ export default function App() {
       content: newResData.content || '',
       tags: newResData.tags || ['Study Material'],
       author: {
-        id: 'usr-contributor',
-        name: 'You (Contributor)',
-        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-        university: 'University Network',
-        year: 'Senior',
-        major: 'Computer Science',
-        reputationPoints: 520,
-        verifiedBadgesCount: 6,
-        primarySkills: ['Distributed Systems', 'Python'],
+        id: profile.uid,
+        name: profile.name,
+        avatar: profile.avatar,
+        university: profile.university,
+        year: profile.academicYear,
+        major: profile.major || 'Computer Science',
+        reputationPoints: profile.reputationPoints,
+        verifiedBadgesCount: profile.verifiedContributionsCount + 1,
+        primarySkills: profile.primarySkills,
       },
       verification: newResData.verification || {
         qualityScore: 92,
@@ -152,43 +175,64 @@ export default function App() {
       createdAt: 'Just now',
       modernIndustryLink: newResData.modernIndustryLink,
       diagrams: newResData.diagrams,
+      videoUrl: newResData.videoUrl,
+      videoDuration: newResData.videoDuration,
+      videoPlatform: newResData.videoPlatform,
+      videoTimestamps: newResData.videoTimestamps,
+      isInstitutionalOER: newResData.isInstitutionalOER,
+      institutionalSource: newResData.institutionalSource
     };
 
     setResources(prev => [newResource, ...prev]);
     setSelectedResource(newResource);
+    addReputationPoints(50, 'Contributed verified academic resource');
   };
 
-  // Cross-view deep linking handlers
   const handleInspectDiagram = (diagram: any, title: string) => {
     setInspectorDiagram(diagram);
     setInspectorTitle(title);
     setActiveTab('diagram_accessibility');
   };
 
-  const handleAskAIAboutResource = (resource: AcademicResource) => {
-    const query = `Can you explain the core concepts of "${resource.title}" (${resource.courseCode}) and connect them to modern software engineering practices?`;
-    setAssistantQueryPrompt(query);
+  const handleAskAIAboutResource = (prompt: string) => {
+    setAssistantQueryPrompt(prompt);
     setActiveTab('ai_assistant');
   };
 
+  const handleNavigateToChat = (topicOrRoom?: string) => {
+    setChatTargetTopic(topicOrRoom);
+    setActiveTab('study_chat');
+  };
+
+  const handleFilterResourcesByUniversity = (universityName: string) => {
+    setSearchQuery(universityName);
+    setActiveTab('academic_hub');
+  };
+
   return (
-    <div className={`min-h-screen flex flex-col font-sans transition-colors duration-150 ${
-      accessibility.highContrast 
-        ? 'bg-black text-white' 
-        : 'bg-slate-100/70 text-slate-900 dark:bg-slate-950 dark:text-slate-100'
-    }`}>
-      {/* Low-Bandwidth / Accessibility Status Banner */}
+    <div 
+      className={`min-h-screen flex flex-col font-sans transition-colors ${
+        accessibility.highContrast 
+          ? 'bg-black text-white' 
+          : 'bg-slate-100/70 text-slate-900 dark:bg-slate-950 dark:text-slate-100'
+      } ${
+        accessibility.fontSize === 'large' ? 'text-lg' : accessibility.fontSize === 'extra-large' ? 'text-xl' : 'text-sm'
+      }`}
+    >
+      {/* Low Bandwidth Network Banner (WCAG / Data Saver Mode) */}
       <LowBandwidthBanner
-        accessibility={accessibility}
-        onToggleDataSaver={() => setAccessibility(prev => ({ ...prev, dataSaverMode: !prev.dataSaverMode }))}
+        dataSaverMode={accessibility.dataSaverMode}
+        onDisable={() => setAccessibility(prev => ({ ...prev, dataSaverMode: false }))}
       />
 
-      {/* Main Top Header Navbar */}
+      {/* Global Navigation Bar */}
       <Navbar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
+        selectedCourse={selectedCourse}
+        setSelectedCourse={setSelectedCourse}
         accessibility={accessibility}
         setAccessibility={setAccessibility}
         onOpenUploadModal={() => setIsUploadModalOpen(true)}
@@ -214,6 +258,21 @@ export default function App() {
         {/* Center / Right Content Panel */}
         <main className="lg:col-span-9 space-y-6" id="main-content-region">
           
+          {/* Opitam Academic EduReels */}
+          {activeTab === 'academic_reels' && (
+            <AcademicReelsFeed
+              resources={resources}
+              onOpenResource={(res) => setSelectedResource(res)}
+              onToggleBookmark={handleToggleBookmark}
+              onToggleUpvote={handleToggleUpvote}
+              onAskAIAboutResource={handleAskAIAboutResource}
+              accessibility={accessibility}
+              onAddComment={handleAddComment}
+              onSwitchToGridView={() => setActiveTab('academic_hub')}
+            />
+          )}
+
+          {/* Academic Repository Feed */}
           {activeTab === 'academic_hub' && (
             <Feed
               resources={resources}
@@ -230,17 +289,43 @@ export default function App() {
               onAskAIAboutResource={handleAskAIAboutResource}
               onOpenUpload={() => setIsUploadModalOpen(true)}
               accessibility={accessibility}
+              onAddComment={handleAddComment}
             />
           )}
 
+          {/* University & Inter-University Interaction Hub */}
+          {activeTab === 'university_network' && (
+            <UniversityNetwork
+              onNavigateToChat={handleNavigateToChat}
+              onFilterResourcesByUniversity={handleFilterResourcesByUniversity}
+              accessibility={accessibility}
+            />
+          )}
+
+          {/* Educational Group & 1-on-1 Topic Clarity Chat Hub */}
+          {activeTab === 'study_chat' && (
+            <StudyChatHub
+              initialChatTarget={chatTargetTopic}
+              accessibility={accessibility}
+            />
+          )}
+
+          {/* Interactive Simulation Playground */}
+          {activeTab === 'interactive_sandbox' && (
+            <SimulationPlayground accessibility={accessibility} />
+          )}
+
+          {/* Study Sync Matcher */}
           {activeTab === 'study_sync' && (
             <StudySyncMatcher accessibility={accessibility} />
           )}
 
+          {/* Curriculum Modernizer */}
           {activeTab === 'curriculum_modernizer' && (
             <CurriculumModernizerView accessibility={accessibility} />
           )}
 
+          {/* Theory Tutor AI Assistant */}
           {activeTab === 'ai_assistant' && (
             <AIAssistantView
               accessibility={accessibility}
@@ -248,6 +333,7 @@ export default function App() {
             />
           )}
 
+          {/* WCAG 2.2 Diagram Accessibility Studio */}
           {activeTab === 'diagram_accessibility' && (
             <DiagramAccessibilityInspector
               accessibility={accessibility}
@@ -276,6 +362,25 @@ export default function App() {
         isOpen={isUploadModalOpen}
         onClose={() => setIsUploadModalOpen(false)}
         onSubmit={handleAddResource}
+        accessibility={accessibility}
+      />
+
+      {/* Edit Profile & University Affiliation Modal */}
+      <EditProfileModal
+        isOpen={isEditProfileOpen}
+        onClose={() => setIsEditProfileOpen(false)}
+        accessibility={accessibility}
+      />
+
+      {/* Slide-over Sidebar User Profile Menu (Account, Display Name, Authenticity Portal) */}
+      <UserProfileDrawer
+        accessibility={accessibility}
+      />
+
+      {/* Frictionless Authentication (Google & Phone OTP) Modal */}
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
         accessibility={accessibility}
       />
 

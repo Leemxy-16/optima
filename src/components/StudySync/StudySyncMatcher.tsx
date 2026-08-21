@@ -5,7 +5,14 @@ import {
   CheckCircle, 
   UserPlus, 
   Send,
-  SlidersHorizontal
+  SlidersHorizontal,
+  MessageSquare,
+  Calendar,
+  Clock,
+  X,
+  Check,
+  Search,
+  BookOpen
 } from 'lucide-react';
 import { PeerProfile, AccessibilitySettings } from '../../types';
 import { PEER_PROFILES } from '../../data/initialData';
@@ -14,16 +21,38 @@ interface StudySyncMatcherProps {
   accessibility: AccessibilitySettings;
 }
 
+interface PeerMessage {
+  id: string;
+  sender: 'user' | 'peer';
+  text: string;
+  timestamp: string;
+}
+
 export const StudySyncMatcher: React.FC<StudySyncMatcherProps> = ({ accessibility }) => {
-  // User's own configured skill profile
+  // User's configured skill profile
   const [myRole, setMyRole] = useState<'Frontend / UI' | 'Backend / Systems' | 'Theoretical Math' | 'Full-Stack' | 'ML / Data'>('Frontend / UI');
   const [myPrimarySkill, setMyPrimarySkill] = useState('React, TypeScript, Systems Architecture');
   const [targetGoal, setTargetGoal] = useState('Distributed Systems Capstone & Exam Prep');
   const [seekingType, setSeekingType] = useState<string>('all');
+  const [searchFilter, setSearchFilter] = useState('');
   const [peers, setPeers] = useState<PeerProfile[]>(PEER_PROFILES);
   const [isMatching, setIsMatching] = useState(false);
   const [connectedPeerIds, setConnectedPeerIds] = useState<string[]>([]);
   const [selectedPeerForAudit, setSelectedPeerForAudit] = useState<PeerProfile | null>(peers[0]);
+
+  // Direct Message & Study Schedule Modal State
+  const [activeMessagePeer, setActiveMessagePeer] = useState<PeerProfile | null>(null);
+  const [chatMessages, setChatMessages] = useState<{ [peerId: string]: PeerMessage[] }>({
+    'peer-1': [
+      { id: '1', sender: 'peer', text: "Hey! Saw you're preparing for CS440 distributed systems. I'm building our Raft cluster backend in Go.", timestamp: '10:14 AM' }
+    ],
+    'peer-2': [
+      { id: '1', sender: 'peer', text: "Hi Alex! Are you looking for someone to review calculus delta proofs?", timestamp: 'Yesterday' }
+    ]
+  });
+  const [newMessageText, setNewMessageText] = useState('');
+  const [scheduledSlot, setScheduledSlot] = useState('Wed 7:00 PM');
+  const [scheduleSuccess, setScheduleSuccess] = useState(false);
 
   const handleRunMatchmaker = async () => {
     setIsMatching(true);
@@ -80,8 +109,55 @@ export const StudySyncMatcher: React.FC<StudySyncMatcherProps> = ({ accessibilit
     );
   };
 
+  const handleSendMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeMessagePeer || !newMessageText.trim()) return;
+
+    const newMsg: PeerMessage = {
+      id: Date.now().toString(),
+      sender: 'user',
+      text: newMessageText.trim(),
+      timestamp: 'Just now'
+    };
+
+    setChatMessages(prev => ({
+      ...prev,
+      [activeMessagePeer.id]: [...(prev[activeMessagePeer.id] || []), newMsg]
+    }));
+
+    setNewMessageText('');
+
+    // Simulate realistic peer reply after short delay
+    setTimeout(() => {
+      const autoReply: PeerMessage = {
+        id: (Date.now() + 1).toString(),
+        sender: 'peer',
+        text: `Thanks for connecting! Let's collaborate on the ${targetGoal} study milestones.`,
+        timestamp: 'Just now'
+      };
+      setChatMessages(prev => ({
+        ...prev,
+        [activeMessagePeer.id]: [...(prev[activeMessagePeer.id] || []), autoReply]
+      }));
+    }, 1200);
+  };
+
+  const handleBookSession = () => {
+    setScheduleSuccess(true);
+    setTimeout(() => {
+      setScheduleSuccess(false);
+    }, 3000);
+  };
+
   const filteredPeers = peers.filter(p => {
     if (seekingType !== 'all' && p.seeking !== seekingType) return false;
+    if (searchFilter.trim()) {
+      const q = searchFilter.toLowerCase();
+      const matchName = p.name.toLowerCase().includes(q);
+      const matchUni = p.university.toLowerCase().includes(q);
+      const matchSkills = p.technicalSkills.some(s => s.name.toLowerCase().includes(q));
+      if (!matchName && !matchUni && !matchSkills) return false;
+    }
     return true;
   });
 
@@ -172,18 +248,28 @@ export const StudySyncMatcher: React.FC<StudySyncMatcherProps> = ({ accessibilit
         
         {/* Peers List (7 cols) */}
         <div className="lg:col-span-7 space-y-2.5">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
             <h2 className="font-semibold text-xs text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
               <Users className="w-3.5 h-3.5 text-slate-700 dark:text-slate-300" />
               <span>Available Matches ({filteredPeers.length})</span>
             </h2>
 
-            <div className="flex items-center gap-1.5 text-xs">
-              <SlidersHorizontal className="w-3 h-3 text-slate-400" />
+            <div className="flex flex-wrap items-center gap-2 text-xs w-full sm:w-auto">
+              <div className="relative flex-1 sm:w-40">
+                <Search className="w-3 h-3 text-slate-400 absolute left-2 top-2" />
+                <input
+                  type="text"
+                  placeholder="Filter name, skill..."
+                  value={searchFilter}
+                  onChange={(e) => setSearchFilter(e.target.value)}
+                  className="w-full pl-6 pr-2 py-1 text-xs rounded border border-slate-200 bg-white dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                />
+              </div>
+
               <select
                 value={seekingType}
                 onChange={(e) => setSeekingType(e.target.value)}
-                className="px-2 py-0.5 rounded border border-slate-200 bg-white dark:bg-slate-800 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs"
+                className="px-2 py-1 rounded border border-slate-200 bg-white dark:bg-slate-800 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs"
               >
                 <option value="all">All Goals</option>
                 <option value="Capstone Partner">Capstone Partner</option>
@@ -260,29 +346,42 @@ export const StudySyncMatcher: React.FC<StudySyncMatcherProps> = ({ accessibilit
                     <span className="text-slate-400 text-[10px]">
                       Courses: {peer.coursesEnrolled.join(', ')} • {peer.timeCommitment}
                     </span>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleConnect(peer.id);
-                      }}
-                      className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold transition-colors ${
-                        isConnected
-                          ? 'bg-emerald-50 text-emerald-800 border border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300'
-                          : 'bg-slate-900 hover:bg-slate-800 text-white dark:bg-slate-100 dark:text-slate-900'
-                      }`}
-                    >
-                      {isConnected ? (
-                        <>
-                          <CheckCircle className="w-3 h-3 text-emerald-600" />
-                          <span>Invited</span>
-                        </>
-                      ) : (
-                        <>
-                          <UserPlus className="w-3 h-3" />
-                          <span>Invite</span>
-                        </>
-                      )}
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveMessagePeer(peer);
+                        }}
+                        className="px-2.5 py-1 rounded text-xs border border-slate-300 dark:border-slate-700 text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 font-semibold flex items-center gap-1"
+                      >
+                        <MessageSquare className="w-3 h-3" />
+                        <span>Chat & Meet</span>
+                      </button>
+
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleConnect(peer.id);
+                        }}
+                        className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold transition-colors ${
+                          isConnected
+                            ? 'bg-emerald-50 text-emerald-800 border border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300'
+                            : 'bg-slate-900 hover:bg-slate-800 text-white dark:bg-slate-100 dark:text-slate-900'
+                        }`}
+                      >
+                        {isConnected ? (
+                          <>
+                            <CheckCircle className="w-3 h-3 text-emerald-600" />
+                            <span>Invited</span>
+                          </>
+                        ) : (
+                          <>
+                            <UserPlus className="w-3 h-3" />
+                            <span>Invite</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
@@ -364,21 +463,31 @@ export const StudySyncMatcher: React.FC<StudySyncMatcherProps> = ({ accessibilit
                 </div>
               )}
 
-              <button
-                onClick={() => toggleConnect(selectedPeerForAudit.id)}
-                className={`w-full py-2 rounded text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
-                  connectedPeerIds.includes(selectedPeerForAudit.id)
-                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300'
-                    : 'bg-slate-900 hover:bg-slate-800 text-white dark:bg-slate-100 dark:text-slate-900'
-                }`}
-              >
-                <Send className="w-3 h-3" />
-                <span>
-                  {connectedPeerIds.includes(selectedPeerForAudit.id)
-                    ? 'Invitation Sent'
-                    : `Invite ${selectedPeerForAudit.name}`}
-                </span>
-              </button>
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button
+                  onClick={() => setActiveMessagePeer(selectedPeerForAudit)}
+                  className="py-2 rounded border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  <span>Direct Chat</span>
+                </button>
+
+                <button
+                  onClick={() => toggleConnect(selectedPeerForAudit.id)}
+                  className={`py-2 rounded text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                    connectedPeerIds.includes(selectedPeerForAudit.id)
+                      ? 'bg-emerald-50 text-emerald-800 border border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300'
+                      : 'bg-slate-900 hover:bg-slate-800 text-white dark:bg-slate-100 dark:text-slate-900'
+                  }`}
+                >
+                  <Send className="w-3 h-3" />
+                  <span>
+                    {connectedPeerIds.includes(selectedPeerForAudit.id)
+                      ? 'Invited'
+                      : 'Invite to Sync'}
+                  </span>
+                </button>
+              </div>
             </div>
           ) : (
             <div className="p-5 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-400">
@@ -388,6 +497,104 @@ export const StudySyncMatcher: React.FC<StudySyncMatcherProps> = ({ accessibilit
         </div>
 
       </div>
+
+      {/* Direct Message & Study Scheduling Modal */}
+      {activeMessagePeer && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3">
+          <div className="w-full max-w-lg rounded-xl border bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            
+            {/* Modal Header */}
+            <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-850">
+              <div className="flex items-center gap-2.5">
+                <img
+                  src={activeMessagePeer.avatar}
+                  alt={activeMessagePeer.name}
+                  className="w-8 h-8 rounded-full object-cover border"
+                />
+                <div>
+                  <h3 className="font-bold text-xs text-slate-900 dark:text-slate-100">{activeMessagePeer.name}</h3>
+                  <p className="text-[10px] text-slate-500">{activeMessagePeer.department} • {activeMessagePeer.university}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setActiveMessagePeer(null)}
+                className="p-1 rounded text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Quick Study Session Scheduler Card */}
+            <div className="p-3 bg-slate-100 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 text-xs flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
+                <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                <span>Propose Study Slot:</span>
+                <select
+                  value={scheduledSlot}
+                  onChange={(e) => setScheduledSlot(e.target.value)}
+                  className="px-2 py-0.5 rounded bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 font-semibold"
+                >
+                  <option value="Wed 7:00 PM">Wed 7:00 PM (Zoom / Discord)</option>
+                  <option value="Thu 4:30 PM">Thu 4:30 PM (Library Room B)</option>
+                  <option value="Sat 11:00 AM">Sat 11:00 AM (Sprint Review)</option>
+                </select>
+              </div>
+
+              <button
+                onClick={handleBookSession}
+                className="px-2.5 py-1 rounded bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 font-semibold flex items-center gap-1"
+              >
+                {scheduleSuccess ? <Check className="w-3 h-3 text-emerald-400" /> : <Clock className="w-3 h-3" />}
+                <span>{scheduleSuccess ? 'Sent!' : 'Book'}</span>
+              </button>
+            </div>
+
+            {/* Chat Body */}
+            <div className="p-4 flex-1 overflow-y-auto space-y-2.5 text-xs">
+              {(chatMessages[activeMessagePeer.id] || []).map((msg) => {
+                const isMe = msg.sender === 'user';
+                return (
+                  <div
+                    key={msg.id}
+                    className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
+                  >
+                    <div
+                      className={`p-2.5 rounded-lg max-w-[80%] leading-relaxed ${
+                        isMe
+                          ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
+                      }`}
+                    >
+                      {msg.text}
+                    </div>
+                    <span className="text-[9px] text-slate-400 mt-0.5 px-1">{msg.timestamp}</span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Message Input Footer */}
+            <form onSubmit={handleSendMessage} className="p-3 border-t border-slate-200 dark:border-slate-800 flex gap-2">
+              <input
+                type="text"
+                value={newMessageText}
+                onChange={(e) => setNewMessageText(e.target.value)}
+                placeholder={`Message ${activeMessagePeer.name}...`}
+                className="flex-1 px-3 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="px-3.5 py-1.5 rounded bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 text-xs font-semibold flex items-center gap-1"
+              >
+                <Send className="w-3 h-3" />
+                <span>Send</span>
+              </button>
+            </form>
+
+          </div>
+        </div>
+      )}
+
     </section>
   );
 };
