@@ -1,0 +1,7 @@
+{
+  "name": "Optima",
+  "description": "AI-powered academic social network and EdTech platform for university students to bypass legacy curricula with modern peer-verified resources, Study Sync peer matching, curriculum modernization, and AI tutoring.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+
