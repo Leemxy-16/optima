@@ -28,6 +28,7 @@ import { StudyChatHub } from './components/Chat/StudyChatHub';
 import { EditProfileModal } from './components/Profile/EditProfileModal';
 import { UserProfileDrawer } from './components/Profile/UserProfileDrawer';
 import { AuthModal } from './components/Auth/AuthModal';
+import { OnboardingFlow, ONBOARDING_STORAGE_KEY } from './components/Onboarding/OnboardingFlow';
 import { useAuth } from './lib/AuthContext';
 
 export default function App() {
@@ -42,6 +43,16 @@ export default function App() {
 
   // Navigation & View State
   const [activeTab, setActiveTab] = useState<NavigationTab>('academic_hub');
+
+  // First-run onboarding. Shown once per device, then recorded in localStorage
+  // so returning students land straight on the feed.
+  const [showOnboarding, setShowOnboarding] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(ONBOARDING_STORAGE_KEY) !== 'true';
+    } catch {
+      return false;
+    }
+  });
 
   // Accessibility State
   const [accessibility, setAccessibility] = useState<AccessibilitySettings>({
@@ -381,6 +392,13 @@ export default function App() {
       <AuthModal
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
+        accessibility={accessibility}
+      />
+
+      {/* First-run Onboarding: access -> campus (university picker) -> focus */}
+      <OnboardingFlow
+        isOpen={showOnboarding}
+        onComplete={() => setShowOnboarding(false)}
         accessibility={accessibility}
       />
 

@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { AcademicResource, AccessibilitySettings, ResourceType, VerificationResult } from '../../types';
 import { AVAILABLE_COURSES } from '../../data/initialData';
+import { OmnichannelUploader, PickedFile } from '../Upload/OmnichannelUploader';
 
 interface UploadResourceModalProps {
   isOpen: boolean;
@@ -39,6 +40,8 @@ export const UploadResourceModal: React.FC<UploadResourceModalProps> = ({
   accessibility,
 }) => {
   const [title, setTitle] = useState('');
+  // Omnichannel attachments: device / camera / cloud.
+  const [attachments, setAttachments] = useState<PickedFile[]>([]);
   const [courseCode, setCourseCode] = useState('MIT-18.06');
   const [courseTitle, setCourseTitle] = useState('Linear Algebra & Matrix Methods (MIT OCW)');
   const [university, setUniversity] = useState('MIT OpenCourseWare');
@@ -382,7 +385,20 @@ export const UploadResourceModal: React.FC<UploadResourceModalProps> = ({
 
         {/* Scrollable Form */}
         <form onSubmit={handleSubmit} className="p-4 sm:p-6 overflow-y-auto space-y-4 text-xs flex-1">
-          
+
+          {/* Attach media: local device, direct camera capture, or cloud drive */}
+          <div>
+            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+              Attach photos, videos or PDFs
+            </label>
+            <OmnichannelUploader
+              files={attachments}
+              onChange={setAttachments}
+              highContrast={accessibility.highContrast}
+              dataSaverMode={accessibility.dataSaverMode}
+            />
+          </div>
+
           {/* Row 1: Course & Resource Type */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>

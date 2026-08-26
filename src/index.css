@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+/**
+ * Tailwind v4 resolves `dark:` via `prefers-color-scheme` by default, which
+ * leaves no room for a manual override. Redefining the variant as class-based
+ * lets src/lib/ThemeContext.tsx own the theme (light / dark / follow-system)
+ * while every existing `dark:` utility keeps working unchanged.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
   :root {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;

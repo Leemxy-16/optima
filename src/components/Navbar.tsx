@@ -16,10 +16,14 @@ import {
   Building2,
   Eye,
   WifiOff,
-  Wifi
+  Wifi,
+  Sun,
+  Moon,
+  Monitor
 } from 'lucide-react';
 import { AccessibilitySettings, NavigationTab } from '../types';
 import { useAuth, getReputationTier } from '../lib/AuthContext';
+import { useTheme } from '../lib/ThemeContext';
 
 interface NavbarProps {
   activeTab: NavigationTab;
@@ -51,6 +55,17 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const { profile, setIsProfileDrawerOpen } = useAuth();
   const tier = getReputationTier(profile.reputationPoints || 450);
+  const { mode: themeMode, resolvedTheme, cycleMode } = useTheme();
+
+  // Light -> Dark -> Follow System -> Light. The icon shows the *current* mode,
+  // and 'system' is distinguished from an explicit choice by the monitor glyph.
+  const ThemeIcon = themeMode === 'system' ? Monitor : themeMode === 'dark' ? Moon : Sun;
+  const themeLabel =
+    themeMode === 'system'
+      ? `Following system theme (currently ${resolvedTheme})`
+      : themeMode === 'dark'
+        ? 'Dark mode'
+        : 'Light mode';
 
   const toggleHighContrast = () => {
     setAccessibility(prev => ({
@@ -212,6 +227,21 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }`}
               />
             </div>
+
+            {/* Light / Dark / Follow-System Theme Toggle */}
+            <button
+              id="toggle-theme-btn"
+              onClick={cycleMode}
+              className={`w-9 h-9 rounded-full flex items-center justify-center transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                accessibility.highContrast
+                  ? 'border border-white text-white hover:bg-slate-800'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+              }`}
+              title={`${themeLabel} — click to change`}
+              aria-label={`Change theme. Current: ${themeLabel}`}
+            >
+              <ThemeIcon className="w-4 h-4" />
+            </button>
 
             {/* Low-Bandwidth Data Saver Toggle */}
             <button
