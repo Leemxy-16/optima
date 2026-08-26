@@ -239,8 +239,8 @@ export default function App() {
       />
 
       {/* Responsive Main Layout Container */}
-      <div className="max-w-7xl mx-auto w-full px-3 sm:px-6 py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        
+      <div className="max-w-[1600px] mx-auto w-full px-3 sm:px-5 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
         {/* Left Interactive Sidebar Filter & Navigation */}
         <aside className="lg:col-span-3">
           <Sidebar

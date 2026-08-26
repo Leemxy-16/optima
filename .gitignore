@@ -85,6 +85,7 @@ Desktop.ini
 # IDE, Editor, and Tool State
 .idea/
 .vscode/
+.claude/
 *.suo
 *.ntvs*
 *.njsproj

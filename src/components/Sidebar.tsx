@@ -1,24 +1,16 @@
 import React from 'react';
-import { 
-  Home, 
-  Users, 
-  Cpu, 
-  Bot, 
-  Eye, 
-  FileText, 
-  HelpCircle, 
-  Layers, 
-  Code2, 
+import {
+  FileText,
+  HelpCircle,
+  Layers,
+  Code2,
   TrendingUp,
-  Video, 
-  GraduationCap, 
-  Building2, 
-  MessageSquare, 
-  Activity,
+  Video,
+  GraduationCap,
   ShieldCheck,
-  User,
-  ExternalLink,
-  Award
+  Flame,
+  Award,
+  CheckCircle2
 } from 'lucide-react';
 import { AVAILABLE_COURSES } from '../data/initialData';
 import { AccessibilitySettings, ResourceType, NavigationTab } from '../types';
@@ -47,17 +39,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { profile, setIsProfileDrawerOpen } = useAuth();
   const tier = getReputationTier(profile.reputationPoints || 450);
 
-  const navTabs: { id: NavigationTab; label: string; icon: any; desc: string }[] = [
-    { id: 'academic_hub', label: 'Home', icon: Home, desc: 'Public course materials & notes' },
-    { id: 'academic_reels', label: 'EduReels', icon: Video, desc: 'Scrollable short-form video feed' },
-    { id: 'interactive_sandbox', label: 'Simulation Lab', icon: Activity, desc: 'Interactive algorithms & graphs' },
-    { id: 'university_network', label: 'Campus Network', icon: Building2, desc: 'Nigerian university updates & hubs' },
-    { id: 'study_chat', label: 'Peer Chat', icon: MessageSquare, desc: 'Concept clarity & messaging' },
-    { id: 'study_sync', label: 'Study Sync', icon: Users, desc: 'Skill-matched study groups' },
-    { id: 'curriculum_modernizer', label: 'Curriculum AI', icon: Cpu, desc: 'Legacy syllabus to tech modernizer' },
-    { id: 'ai_assistant', label: 'Theory Tutor', icon: Bot, desc: 'AI proof & concept breakdown' },
-    { id: 'diagram_accessibility', label: 'Diagram Accessibility', icon: Eye, desc: 'Llama Vision alt-text generator' },
-  ];
+  // Progress toward the next scholar tier, for the gamification meter.
+  const tierProgress = Math.min(
+    100,
+    Math.round(((profile.reputationPoints || 0) / (tier.nextTierPoints || 300)) * 100)
+  );
 
   const resourceTypes: { id: ResourceType | 'all'; label: string; icon: any }[] = [
     { id: 'all', label: 'All Materials', icon: Layers },
@@ -69,72 +55,103 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'lab_solution', label: 'Lab & Code Solutions', icon: Code2 },
   ];
 
+  const cardBase = accessibility.highContrast
+    ? 'border-2 border-white bg-black'
+    : 'bg-white border border-slate-200/80 shadow-sm shadow-slate-900/5 dark:bg-slate-900 dark:border-slate-800';
+
   return (
-    <aside 
+    <aside
       id="main-sidebar-navigation"
-      className={`w-full shrink-0 space-y-4 ${
+      className={`w-full shrink-0 space-y-3.5 lg:sticky lg:top-20 ${
         accessibility.highContrast ? 'text-white' : 'text-slate-800 dark:text-slate-200'
       }`}
-      aria-label="Optima Platform Navigation Sidebar"
+      aria-label="Optima Profile & Curriculum Filters"
     >
-      {/* Primary Academic Modules Navigation */}
-      <div className={`p-2.5 rounded-xl border space-y-1 ${
-        accessibility.highContrast 
-          ? 'border-white bg-black' 
-          : 'bg-white border-slate-200 shadow-xs dark:bg-slate-900 dark:border-slate-800'
-      }`}>
-        <div className="px-2.5 py-1 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center justify-between">
-          <span>Optima Modules</span>
-          <span className="text-[9px] text-indigo-600 dark:text-indigo-400 font-mono">9 Views</span>
+      {/* ===== Student Identity & Gamified Reputation Card ===== */}
+      <button
+        onClick={() => setIsProfileDrawerOpen(true)}
+        className={`w-full p-4 rounded-2xl text-left transition-all hover:scale-[1.01] group focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${cardBase}`}
+        aria-label="Open profile, account settings and Student Authenticity Portal"
+      >
+        <div className="flex items-center gap-3">
+          <div className="relative shrink-0">
+            <img
+              src={profile.avatar}
+              alt={profile.name}
+              referrerPolicy="no-referrer"
+              className="w-12 h-12 rounded-full object-cover ring-2 ring-indigo-500/30"
+            />
+            {profile.authenticityStatus === 'verified' && (
+              <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-emerald-500 border-2 border-white dark:border-slate-900 rounded-full flex items-center justify-center">
+                <CheckCircle2 className="w-2.5 h-2.5 text-white" strokeWidth={3.5} />
+              </span>
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="font-bold text-sm text-slate-900 dark:text-white truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+              {profile.name}
+            </p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+              {profile.academicYear} • {profile.department}
+            </p>
+          </div>
         </div>
-        <div className="space-y-0.5">
-          {navTabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                id={`sidebar-nav-${tab.id}`}
-                onClick={() => setActiveTab(tab.id)}
-                className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-left text-xs font-semibold transition-all ${
-                  isActive
-                    ? accessibility.highContrast
-                      ? 'bg-white text-black font-bold'
-                      : 'bg-indigo-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
-                }`}
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{tab.label}</span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
 
-      {/* Course Code Filter */}
-      <div className={`p-3 rounded-xl border space-y-2 ${
-        accessibility.highContrast 
-          ? 'border-white bg-black' 
-          : 'bg-white border-slate-200 shadow-xs dark:bg-slate-900 dark:border-slate-800'
-      }`}>
+        {/* Reputation tier + progress meter */}
+        <div className="mt-3.5 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${tier.badgeColor}`}>
+              <Award className="w-3 h-3" />
+              {tier.tier}
+            </span>
+            <span className="text-[11px] font-mono font-bold text-indigo-600 dark:text-indigo-400">
+              {profile.reputationPoints} pts
+            </span>
+          </div>
+
+          <div
+            className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"
+            role="progressbar"
+            aria-valuenow={tierProgress}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`Progress to next scholar tier: ${tierProgress}%`}
+          >
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 transition-all duration-500"
+              style={{ width: `${tierProgress}%` }}
+            />
+          </div>
+
+          <div className="flex items-center justify-between text-[10px] text-slate-400">
+            <span className="flex items-center gap-1">
+              <Flame className="w-3 h-3 text-orange-500" />
+              {profile.studyStreakDays}-day streak
+            </span>
+            <span>{tier.nextTierPoints - (profile.reputationPoints || 0) > 0
+              ? `${tier.nextTierPoints - (profile.reputationPoints || 0)} pts to next tier`
+              : 'Top tier reached'}</span>
+          </div>
+        </div>
+      </button>
+
+      {/* ===== Curriculum & OER Filter ===== */}
+      <div className={`p-3 rounded-2xl space-y-2 ${cardBase}`}>
         <div className="flex items-center justify-between px-1">
-          <h3 className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-            Curriculum & OER Filter
+          <h3 className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+            Curriculum & OER
           </h3>
           {selectedCourse && (
             <button
               onClick={() => setSelectedCourse(null)}
-              className="text-[11px] font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+              className="text-[10px] font-bold text-indigo-600 hover:underline dark:text-indigo-400"
             >
               Reset
             </button>
           )}
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-0.5 max-h-[340px] overflow-y-auto pr-0.5">
           {AVAILABLE_COURSES.map((course) => {
             const isSelected = selectedCourse === course.code;
             return (
@@ -145,37 +162,33 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   setSelectedCourse(isSelected ? null : course.code);
                   if (activeTab !== 'academic_hub') setActiveTab('academic_hub');
                 }}
-                className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors ${
+                className={`w-full flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg text-xs transition-colors ${
                   isSelected
-                    ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 font-bold'
-                    : 'text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800/60'
+                    ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold shadow-sm shadow-indigo-500/20'
+                    : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/70'
                 }`}
               >
                 <div className="flex items-center gap-2 truncate">
-                  <span className={`px-1.5 py-0.2 rounded text-[10px] font-mono font-bold ${
-                    isSelected 
-                      ? 'bg-white/20 text-white' 
-                      : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                  <span className={`px-1.5 py-px rounded text-[9px] font-mono font-bold shrink-0 ${
+                    isSelected
+                      ? 'bg-white/25 text-white'
+                      : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                   }`}>
                     {course.code}
                   </span>
-                  <span className="truncate text-left text-xs">{course.title}</span>
+                  <span className="truncate text-left text-[11px]">{course.title}</span>
                 </div>
-                <span className="text-[10px] opacity-60 shrink-0 ml-1">{course.count}</span>
+                <span className="text-[10px] opacity-60 shrink-0">{course.count}</span>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Format Filter (Active in Home/Repository Mode) */}
+      {/* ===== Format Filter (Home / Repository view only) ===== */}
       {activeTab === 'academic_hub' && (
-        <div className={`p-3 rounded-xl border space-y-1 ${
-          accessibility.highContrast 
-            ? 'border-white bg-black' 
-            : 'bg-white border-slate-200 shadow-xs dark:bg-slate-900 dark:border-slate-800'
-        }`}>
-          <h3 className="text-[11px] font-bold text-slate-400 dark:text-slate-500 px-1 py-1 uppercase tracking-wider">
+        <div className={`p-3 rounded-2xl space-y-0.5 ${cardBase}`}>
+          <h3 className="text-[10px] font-bold text-slate-400 dark:text-slate-500 px-1 pb-1.5 uppercase tracking-widest">
             Material Format
           </h3>
           {resourceTypes.map((type) => {
@@ -186,36 +199,40 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 key={type.id}
                 id={`filter-type-${type.id}`}
                 onClick={() => setSelectedType(type.id)}
-                className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-colors ${
+                className={`w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-[11px] font-medium transition-colors ${
                   isSelected
                     ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 font-bold'
-                    : 'text-slate-600 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800/60'
+                    : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800/70'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{type.label}</span>
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate text-left">{type.label}</span>
               </button>
             );
           })}
         </div>
       )}
 
-      {/* Student Status & Authenticity Quick Card */}
+      {/* ===== Student Authenticity Portal ===== */}
       <button
         onClick={() => setIsProfileDrawerOpen(true)}
-        className="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs space-y-2 text-left hover:border-indigo-500 transition-all group"
+        className={`w-full p-3.5 rounded-2xl text-xs space-y-2 text-left transition-all hover:scale-[1.01] group focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+          accessibility.highContrast
+            ? 'border-2 border-white bg-black'
+            : 'bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200/70 dark:from-emerald-950/40 dark:to-teal-950/40 dark:border-emerald-900/60'
+        }`}
       >
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-slate-900 dark:text-slate-100 font-bold text-xs">
+          <div className="flex items-center gap-1.5 font-bold text-xs text-slate-900 dark:text-slate-100">
             <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <span>Student Authenticity</span>
           </div>
-          <span className="text-[10px] text-indigo-600 dark:text-indigo-400 group-hover:underline font-bold">
+          <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 group-hover:underline">
             Portal →
           </span>
         </div>
-        <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-          Upload ID or Matric card for Llama Vision verification. Earn +150 reputation points and scholar tier badges.
+        <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+          Upload your ID or Matric card for Llama Vision verification. Earn <strong className="text-emerald-700 dark:text-emerald-400">+150 points</strong> and a verified scholar badge.
         </p>
       </button>
 
