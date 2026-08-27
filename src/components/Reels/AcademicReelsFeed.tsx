@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { AcademicResource, AccessibilitySettings, Comment } from '../../types';
+import { YouTubePlayer, YouTubePlayerHandle } from '../Video/YouTubePlayer';
 
 interface AcademicReelsFeedProps {
   resources: AcademicResource[];
@@ -100,6 +101,8 @@ export const AcademicReelsFeed: React.FC<AcademicReelsFeedProps> = ({
   const [isMuted, setIsMuted] = useState(true);
   const [isPlaying, setIsPlaying] = useState(true);
   const [selectedTimestampSec, setSelectedTimestampSec] = useState<number | null>(null);
+  /** Commands the custom player without rebuilding its iframe. */
+  const playerRef = useRef<YouTubePlayerHandle>(null);
   
   // Side drawers & interactive states
   const [activeSideDrawer, setActiveSideDrawer] = useState<'none' | 'comments' | 'ai_summary' | 'quiz'>('none');
@@ -157,23 +160,28 @@ export const AcademicReelsFeed: React.FC<AcademicReelsFeedProps> = ({
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
         return;
       }
+      // The player handles its own transport keys when focused. Without this,
+      // Space would toggle playback twice and cancel itself out.
+      if (e.target instanceof HTMLElement && e.target.closest('[data-optima-player]')) {
+        return;
+      }
       if (e.key === 'ArrowDown' || e.key === 'j') {
         e.preventDefault();
         handleNext();
-      } else if (e.key === 'ArrowUp' || e.key === 'k') {
+      } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         handlePrev();
       } else if (e.key === ' ' || e.key === 'k') {
         e.preventDefault();
-        setIsPlaying(p => !p);
+        handleTogglePlay();
       } else if (e.key === 'm') {
-        setIsMuted(m => !m);
+        handleToggleMute();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentIndex, filteredReels.length]);
+  }, [currentIndex, filteredReels.length, isMuted]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -206,28 +214,22 @@ export const AcademicReelsFeed: React.FC<AcademicReelsFeedProps> = ({
     }
   };
 
-  // Construct working YouTube embed URL with auto-play and timestamp
-  const getEmbedUrl = (reel: AcademicResource, timestampSec: number | null, muted: boolean, playing: boolean) => {
-    let base = reel.videoUrl || 'https://www.youtube.com/embed/7UJ4CFRGd-U';
-    
-    // Convert watch?v= to embed/ if needed
-    if (base.includes('watch?v=')) {
-      base = base.replace('watch?v=', 'embed/');
-    }
+  /* Playback commands go through the player handle. The previous approach
+     rebuilt the iframe src on every mute/pause/chapter change, which reloaded
+     the video and lost the student's position. */
+  const handleToggleMute = () => {
+    const next = !isMuted;
+    setIsMuted(next);
+    playerRef.current?.setMuted(next);
+  };
 
-    const urlObj = new URL(base, 'https://www.youtube.com');
-    urlObj.searchParams.set('autoplay', playing ? '1' : '0');
-    urlObj.searchParams.set('mute', muted ? '1' : '0');
-    urlObj.searchParams.set('enablejsapi', '1');
-    urlObj.searchParams.set('rel', '0');
-    urlObj.searchParams.set('modestbranding', '1');
-    urlObj.searchParams.set('playsinline', '1');
+  const handleTogglePlay = () => {
+    playerRef.current?.toggle();
+  };
 
-    if (timestampSec !== null && timestampSec > 0) {
-      urlObj.searchParams.set('start', timestampSec.toString());
-    }
-
-    return urlObj.toString();
+  const handleJumpToChapter = (seconds: number) => {
+    setSelectedTimestampSec(seconds);
+    playerRef.current?.seekTo(seconds);
   };
 
   // Concept Micro Quiz Generator for active reel
@@ -401,7 +403,7 @@ export const AcademicReelsFeed: React.FC<AcademicReelsFeedProps> = ({
                 ? 'opacity-30 cursor-not-allowed bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400'
                 : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:scale-105 active:scale-95'
             }`}
-            title="Previous Reel (Arrow Up / k)"
+            title="Previous Reel (Arrow Up)"
             aria-label="Previous Reel"
           >
             <ChevronUp className="w-6 h-6" />
@@ -414,15 +416,23 @@ export const AcademicReelsFeed: React.FC<AcademicReelsFeedProps> = ({
           className="relative w-full max-w-[620px] aspect-[9/14] sm:aspect-[9/13] md:aspect-[9/12] max-h-[82vh] bg-black rounded-2xl overflow-hidden shadow-2xl border border-slate-800 flex flex-col justify-between select-none"
           onDoubleClick={() => handleDoubleTap(currentReel)}
         >
-          {/* Background Ambient Video/Player */}
+          {/* The custom player. Not a bare YouTube iframe: EduReels owns the
+              chrome, so chapter jumps seek in place instead of remounting. */}
           <div className="absolute inset-0 w-full h-full bg-slate-950 flex items-center justify-center">
-            <iframe
-              key={`${currentReel.id}-${selectedTimestampSec}-${isMuted}-${isPlaying}`}
-              src={getEmbedUrl(currentReel, selectedTimestampSec, isMuted, isPlaying)}
+            <YouTubePlayer
+              ref={playerRef}
+              key={currentReel.id}
+              source={currentReel.videoUrl ?? ''}
               title={currentReel.title}
-              className="w-full h-full border-0 pointer-events-auto"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
+              aspect="fill"
+              autoPlay={!accessibility.dataSaverMode}
+              muted={isMuted}
+              startSeconds={selectedTimestampSec ?? 0}
+              highContrast={accessibility.highContrast}
+              dataSaverMode={accessibility.dataSaverMode}
+              reducedMotion={accessibility.reducedMotion ?? accessibility.reduceMotion ?? false}
+              onPlayStateChange={setIsPlaying}
+              onEnded={handleNext}
             />
           </div>
 
@@ -458,7 +468,7 @@ export const AcademicReelsFeed: React.FC<AcademicReelsFeedProps> = ({
             {/* Quick Reel Controls (Mute / Next-Prev Mobile) */}
             <div className="flex items-center gap-1.5">
               <button
-                onClick={() => setIsMuted(!isMuted)}
+                onClick={handleToggleMute}
                 className="p-2 rounded-full bg-black/50 hover:bg-black/80 backdrop-blur-md border border-white/20 text-white transition-colors"
                 title={isMuted ? 'Unmute audio (m)' : 'Mute audio (m)'}
                 aria-label={isMuted ? 'Unmute' : 'Mute'}
@@ -467,7 +477,7 @@ export const AcademicReelsFeed: React.FC<AcademicReelsFeedProps> = ({
               </button>
 
               <button
-                onClick={() => setIsPlaying(!isPlaying)}
+                onClick={handleTogglePlay}
                 className="p-2 rounded-full bg-black/50 hover:bg-black/80 backdrop-blur-md border border-white/20 text-white transition-colors"
                 title={isPlaying ? 'Pause video (Space)' : 'Play video (Space)'}
                 aria-label={isPlaying ? 'Pause' : 'Play'}
@@ -488,7 +498,7 @@ export const AcademicReelsFeed: React.FC<AcademicReelsFeedProps> = ({
                   key={cIdx}
                   onClick={(e) => {
                     e.stopPropagation();
-                    setSelectedTimestampSec(chap.seconds);
+                    handleJumpToChapter(chap.seconds);
                     showToast(`⏩ Jumped to chapter: ${chap.title} (${chap.time})`);
                   }}
                   className={`px-2.5 py-1 rounded-md text-[11px] font-medium whitespace-nowrap transition-all flex items-center gap-1 backdrop-blur-md ${

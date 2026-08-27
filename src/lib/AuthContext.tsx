@@ -1,21 +1,25 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { 
-  auth, 
-  db, 
-  googleProvider, 
-  signInWithPopup, 
-  signInWithRedirect, 
-  getRedirectResult, 
-  signOut as fbSignOut, 
-  onAuthStateChanged, 
-  doc, 
-  getDoc, 
-  setDoc, 
-  updateDoc, 
-  onSnapshot, 
-  FirebaseUser 
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import {
+  auth,
+  db,
+  googleProvider,
+  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
+  signOut as fbSignOut,
+  onAuthStateChanged,
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+  onSnapshot,
+  RecaptchaVerifier,
+  signInWithPhoneNumber,
+  FirebaseUser,
+  ConfirmationResult,
 } from './firebase';
 import { UserProfile } from '../types';
+import { AuthPrompt, GatedAction, promptForAction } from './accessControl';
 
 export function getReputationTier(points: number): {
   tier: 'Bronze Scholar' | 'Silver Scholar' | 'Gold Contributor' | 'Emerald Fellow' | 'Diamond Mentor';
@@ -63,10 +67,118 @@ export function getReputationTier(points: number): {
   };
 }
 
+/* ------------------------------------------------------------------------ */
+/* Storage keys                                                              */
+/* ------------------------------------------------------------------------ */
+
+/**
+ * Cached profiles are namespaced per uid. A shared laptop is the norm in a
+ * Nigerian campus lab, and a single global key meant the next person to open
+ * Optima saw the previous student's name, points and university until
+ * Firestore replied.
+ */
+const profileCacheKey = (uid: string) => `optima_profile_${uid}`;
+
+/**
+ * Anything a signed-out visitor tells us during onboarding (university,
+ * department, level, interests). Carried into the Firestore document on first
+ * sign-in so choosing a university as a guest is not wasted work.
+ */
+const GUEST_DRAFT_KEY = 'optima_guest_draft';
+
+/** Legacy single-tenant key from before profiles were namespaced. */
+const LEGACY_PROFILE_KEY = 'optima_student_profile';
+
+/** Fields a guest may fill in before having an account. */
+type GuestDraft = Pick<
+  UserProfile,
+  'university' | 'collegeOrFaculty' | 'department' | 'major' | 'academicYear' | 'interestedTopics' | 'name'
+>;
+
+const GUEST_DRAFT_FIELDS: (keyof GuestDraft)[] = [
+  'university',
+  'collegeOrFaculty',
+  'department',
+  'major',
+  'academicYear',
+  'interestedTopics',
+  'name',
+];
+
+/** Points a brand-new verified account starts with. */
+const NEW_ACCOUNT_POINTS = 50;
+
+/* ------------------------------------------------------------------------ */
+/* Profiles                                                                  */
+/* ------------------------------------------------------------------------ */
+
+/**
+ * The profile a signed-out visitor browses with. Deliberately empty of
+ * achievement: zero points, unverified, no matric number. An earlier version
+ * of this shipped a fully-populated demo student, which meant guests saw 450
+ * points they had not earned and — worse — those points were used to seed the
+ * Firestore document on first sign-in.
+ */
+const GUEST_PROFILE: UserProfile = {
+  uid: 'guest',
+  email: null,
+  phoneNumber: '',
+  isPhoneVerified: false,
+  name: 'Guest',
+  avatar:
+    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+  university: '',
+  collegeOrFaculty: '',
+  department: '',
+  major: '',
+  academicYear: '',
+  bio: 'Previewing Optima. Sign up to build your academic profile.',
+  reputationPoints: 0,
+  reputationTier: 'Bronze Scholar',
+  authenticityStatus: 'unverified',
+  matricNumber: '',
+  verifiedContributionsCount: 0,
+  solvedDoubtsCount: 0,
+  studyStreakDays: 0,
+  primarySkills: [],
+  interestedTopics: [],
+  createdAt: new Date().toISOString(),
+};
+
+function readGuestDraft(): Partial<GuestDraft> {
+  try {
+    const raw = localStorage.getItem(GUEST_DRAFT_KEY);
+    return raw ? (JSON.parse(raw) as Partial<GuestDraft>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeGuestDraft(draft: Partial<GuestDraft>): void {
+  try {
+    localStorage.setItem(GUEST_DRAFT_KEY, JSON.stringify(draft));
+  } catch {
+    /* Private-mode Safari: the draft simply will not survive a reload. */
+  }
+}
+
+/** A guest profile with whatever the visitor has already told us folded in. */
+function guestProfileWithDraft(): UserProfile {
+  return { ...GUEST_PROFILE, ...readGuestDraft() };
+}
+
+/* ------------------------------------------------------------------------ */
+/* Context                                                                   */
+/* ------------------------------------------------------------------------ */
+
 interface AuthContextType {
   user: FirebaseUser | null;
   profile: UserProfile;
   loading: boolean;
+  /** True whenever there is no Firebase user — i.e. Guest Mode is active. */
+  isGuest: boolean;
+  /** True while a signed-in user's Firestore profile is still being fetched. */
+  profileSyncing: boolean;
   signInWithGoogle: () => Promise<void>;
   signInWithPhone: (phoneNumber: string, otpCode: string) => Promise<{ success: boolean; message: string }>;
   requestPhoneOtp: (phoneNumber: string) => Promise<{ success: boolean; message: string }>;
@@ -80,117 +192,159 @@ interface AuthContextType {
   setIsEditProfileOpen: (open: boolean) => void;
   isAuthModalOpen: boolean;
   setIsAuthModalOpen: (open: boolean) => void;
+  /** Contextual copy for the sign-in modal; null when opened generically. */
+  authPrompt: AuthPrompt | null;
+  /** Open the sign-in modal with explicit copy. */
+  openAuthPrompt: (prompt: AuthPrompt) => void;
+  /**
+   * The guard. Returns true when the caller may proceed; when it returns
+   * false it has already opened the sign-in modal with the right message, so
+   * callers just bail out.
+   */
+  requireAuth: (action: GatedAction) => boolean;
 }
-
-const DEFAULT_PROFILE: UserProfile = {
-  uid: 'guest-student-ng',
-  email: null,
-  phoneNumber: '+2348012345678',
-  isPhoneVerified: true,
-  name: 'Student',
-  avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-  university: 'University of Lagos (UNILAG)',
-  collegeOrFaculty: 'Faculty of Science',
-  department: 'Computer Science',
-  major: 'Computer Science & Software Engineering',
-  academicYear: 'Year 3 (300 Level)',
-  bio: 'Leveraging MIT and Harvard open courseware alongside Nigerian university curricula to master core academic concepts.',
-  reputationPoints: 450,
-  reputationTier: 'Silver Scholar',
-  authenticityStatus: 'verified',
-  matricNumber: 'UNILAG/SCI/CSC/22/0481',
-  studentIdDocumentName: 'UNILAG_Faculty_Matric_Slip.pdf',
-  authenticityVerificationDate: 'Aug 2026',
-  authenticityAiConfidenceScore: 98,
-  verifiedContributionsCount: 6,
-  solvedDoubtsCount: 18,
-  studyStreakDays: 7,
-  primarySkills: ['Data Structures & Algorithms', 'Real Analysis', 'Operating Systems', 'Python'],
-  interestedTopics: ['Algorithms', 'Systems Architecture', 'Linear Algebra', 'Machine Learning'],
-  createdAt: new Date().toISOString()
-};
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<FirebaseUser | null>(null);
-  const [profile, setProfile] = useState<UserProfile>(() => {
-    const saved = localStorage.getItem('optima_student_profile');
-    if (saved) {
-      try { return JSON.parse(saved); } catch (e) { /* ignore */ }
-    }
-    return DEFAULT_PROFILE;
-  });
+  const [profile, setProfile] = useState<UserProfile>(guestProfileWithDraft);
   const [loading, setLoading] = useState(true);
+  const [profileSyncing, setProfileSyncing] = useState(false);
   const [isProfileDrawerOpen, setIsProfileDrawerOpen] = useState(false);
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [authPrompt, setAuthPrompt] = useState<AuthPrompt | null>(null);
 
-  // Check redirect result
+  const isGuest = !user;
+
+  /** Live phone-auth handle between "send OTP" and "confirm OTP". */
+  const confirmationRef = useRef<ConfirmationResult | null>(null);
+  const recaptchaRef = useRef<RecaptchaVerifier | null>(null);
+  /** Set when phone auth could not reach Firebase and fell back to local demo. */
+  const phoneFallbackRef = useRef(false);
+
+  // One-time migration off the old un-namespaced cache key.
+  useEffect(() => {
+    try {
+      localStorage.removeItem(LEGACY_PROFILE_KEY);
+    } catch {
+      /* Nothing to migrate. */
+    }
+  }, []);
+
+  // Google sign-in via redirect resolves here on the way back into the app.
   useEffect(() => {
     getRedirectResult(auth).catch((err) => {
       console.warn('Auth redirect catch:', err);
     });
   }, []);
 
-  // Listen to Auth State and Firestore Profile Document
+  /* ---------------------------------------------------------------------- */
+  /* Cross-device restore                                                    */
+  /*                                                                         */
+  /* This effect is the whole cross-device story. Signing in on a new phone   */
+  /* fires onAuthStateChanged with the same uid, we read that uid's Firestore */
+  /* document, and points/profile/saved state come back as they were. The     */
+  /* device contributes nothing except a cache.                              */
+  /* ---------------------------------------------------------------------- */
   useEffect(() => {
     let unsubscribeDoc: (() => void) | null = null;
 
     const unsubscribeAuth = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
-      if (currentUser) {
-        const userRef = doc(db, 'users', currentUser.uid);
-        
-        try {
-          const snap = await getDoc(userRef);
-          if (!snap.exists()) {
-            const initialDoc: UserProfile = {
-              uid: currentUser.uid,
-              email: currentUser.email,
-              name: currentUser.displayName || 'Student',
-              avatar: currentUser.photoURL || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-              university: profile.university || 'University of Lagos (UNILAG)',
-              collegeOrFaculty: profile.collegeOrFaculty || 'Faculty of Science',
-              department: profile.department || 'Computer Science',
-              major: profile.major || 'Computer Science',
-              academicYear: profile.academicYear || '300 Level',
-              bio: profile.bio || 'Active scholar on Optima academic network.',
-              reputationPoints: Math.max(profile.reputationPoints, 350),
-              reputationTier: 'Silver Scholar',
-              authenticityStatus: profile.authenticityStatus || 'unverified',
-              matricNumber: profile.matricNumber || '',
-              verifiedContributionsCount: profile.verifiedContributionsCount || 2,
-              solvedDoubtsCount: profile.solvedDoubtsCount || 0,
-              studyStreakDays: profile.studyStreakDays || 3,
-              primarySkills: profile.primarySkills || ['Computer Science', 'Mathematics'],
-              interestedTopics: profile.interestedTopics || ['Algorithms', 'Machine Learning'],
-              createdAt: new Date().toISOString()
-            };
-            await setDoc(userRef, initialDoc);
-            setProfile(initialDoc);
-            localStorage.setItem('optima_student_profile', JSON.stringify(initialDoc));
-          }
-        } catch (err) {
-          console.warn('Could not read user doc from Firestore, using local fallback:', err);
-        }
 
-        unsubscribeDoc = onSnapshot(userRef, (snapshot) => {
+      if (unsubscribeDoc) {
+        unsubscribeDoc();
+        unsubscribeDoc = null;
+      }
+
+      if (!currentUser) {
+        // Signed out, or never signed in: back to a clean guest.
+        setProfile(guestProfileWithDraft());
+        setProfileSyncing(false);
+        setLoading(false);
+        return;
+      }
+
+      const userRef = doc(db, 'users', currentUser.uid);
+
+      // Show this device's last-known copy immediately so a returning student
+      // is not staring at a blank profile while the network round-trips.
+      let servedFromCache = false;
+      try {
+        const cached = localStorage.getItem(profileCacheKey(currentUser.uid));
+        if (cached) {
+          setProfile(JSON.parse(cached) as UserProfile);
+          servedFromCache = true;
+        }
+      } catch {
+        /* Ignore a corrupt cache entry; Firestore is the source of truth. */
+      }
+      // A new device has no cache, so flag that real data is still in flight.
+      setProfileSyncing(!servedFromCache);
+
+      try {
+        const snap = await getDoc(userRef);
+
+        if (snap.exists()) {
+          // Returning account, possibly on a brand-new device.
+          const remote = snap.data() as UserProfile;
+          setProfile(remote);
+          cacheProfile(currentUser.uid, remote);
+        } else {
+          // First sign-in for this account. Seed only from the guest draft —
+          // never from whatever profile state happened to be in memory.
+          const draft = readGuestDraft();
+          const initialDoc: UserProfile = {
+            ...GUEST_PROFILE,
+            uid: currentUser.uid,
+            email: currentUser.email,
+            phoneNumber: currentUser.phoneNumber ?? '',
+            isPhoneVerified: Boolean(currentUser.phoneNumber),
+            name: currentUser.displayName || draft.name || 'Student',
+            avatar: currentUser.photoURL || GUEST_PROFILE.avatar,
+            university: draft.university ?? '',
+            collegeOrFaculty: draft.collegeOrFaculty ?? '',
+            department: draft.department ?? '',
+            major: draft.major ?? draft.department ?? '',
+            academicYear: draft.academicYear ?? '',
+            interestedTopics: draft.interestedTopics ?? [],
+            bio: 'Active scholar on the Optima academic network.',
+            reputationPoints: NEW_ACCOUNT_POINTS,
+            reputationTier: getReputationTier(NEW_ACCOUNT_POINTS).tier,
+            createdAt: new Date().toISOString(),
+          };
+          await setDoc(userRef, initialDoc);
+          setProfile(initialDoc);
+          cacheProfile(currentUser.uid, initialDoc);
+          try {
+            localStorage.removeItem(GUEST_DRAFT_KEY);
+          } catch {
+            /* Draft has been consumed either way. */
+          }
+        }
+      } catch (err) {
+        console.warn('Could not read user doc from Firestore, using local cache:', err);
+      } finally {
+        setProfileSyncing(false);
+      }
+
+      // Keep this device live with any change made from another one.
+      unsubscribeDoc = onSnapshot(
+        userRef,
+        (snapshot) => {
           if (snapshot.exists()) {
             const data = snapshot.data() as UserProfile;
             setProfile(data);
-            localStorage.setItem('optima_student_profile', JSON.stringify(data));
+            cacheProfile(currentUser.uid, data);
           }
-        }, (err) => {
+        },
+        (err) => {
           console.warn('Profile snapshot error:', err);
-        });
-
-      } else {
-        if (unsubscribeDoc) {
-          unsubscribeDoc();
-          unsubscribeDoc = null;
         }
-      }
+      );
+
       setLoading(false);
     });
 
@@ -200,13 +354,52 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
+  function cacheProfile(uid: string, data: UserProfile) {
+    try {
+      localStorage.setItem(profileCacheKey(uid), JSON.stringify(data));
+    } catch {
+      /* Quota or private mode: the cache is an optimisation, not a requirement. */
+    }
+  }
+
+  /* ---------------------------------------------------------------------- */
+  /* Guest gating                                                            */
+  /* ---------------------------------------------------------------------- */
+
+  const openAuthPrompt = useCallback((prompt: AuthPrompt) => {
+    setAuthPrompt(prompt);
+    setIsAuthModalOpen(true);
+  }, []);
+
+  const requireAuth = useCallback(
+    (action: GatedAction): boolean => {
+      if (user) return true;
+      openAuthPrompt(promptForAction(action));
+      return false;
+    },
+    [user, openAuthPrompt]
+  );
+
+  // Clearing the prompt when the modal closes stops stale copy reappearing
+  // the next time it is opened from a different entry point.
+  const handleSetAuthModalOpen = useCallback((open: boolean) => {
+    setIsAuthModalOpen(open);
+    if (!open) setAuthPrompt(null);
+  }, []);
+
+  /* ---------------------------------------------------------------------- */
+  /* Sign-in                                                                 */
+  /* ---------------------------------------------------------------------- */
+
   const signInWithGoogle = async () => {
     try {
       await signInWithPopup(auth, googleProvider);
-      setIsAuthModalOpen(false);
+      handleSetAuthModalOpen(false);
     } catch (err: any) {
       console.warn('Popup sign in failed, trying redirect or fallback:', err);
       if (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request') {
+        // Redirect works where popups are blocked, which is common in
+        // Android in-app browsers.
         await signInWithRedirect(auth, googleProvider);
       } else {
         throw err;
@@ -214,74 +407,208 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const requestPhoneOtp = async (phoneNumber: string): Promise<{ success: boolean; message: string }> => {
-    // Clean formatted Nigerian/international phone number
-    if (!phoneNumber || phoneNumber.length < 9) {
-      return { success: false, message: 'Please enter a valid mobile number (e.g. +234 801 234 5678).' };
+  /**
+   * Firebase phone auth needs a rendered reCAPTCHA widget. Invisible mode
+   * keeps it out of the way; the container is created on demand so the DOM
+   * node exists whichever screen triggered sign-in.
+   */
+  const ensureRecaptcha = (): RecaptchaVerifier => {
+    if (recaptchaRef.current) return recaptchaRef.current;
+
+    const CONTAINER_ID = 'optima-recaptcha-container';
+    if (!document.getElementById(CONTAINER_ID)) {
+      const host = document.createElement('div');
+      host.id = CONTAINER_ID;
+      document.body.appendChild(host);
     }
-    // Simulation for instant high-speed verification testing in preview sandbox
-    return { success: true, message: `OTP code sent to ${phoneNumber}. (Use demo code: 123456 or any 6 digits)` };
+
+    recaptchaRef.current = new RecaptchaVerifier(auth, CONTAINER_ID, { size: 'invisible' });
+    return recaptchaRef.current;
   };
 
-  const signInWithPhone = async (phoneNumber: string, otpCode: string): Promise<{ success: boolean; message: string }> => {
-    if (!otpCode || otpCode.length < 4) {
-      return { success: false, message: 'Invalid 6-digit OTP code entered.' };
+  const resetRecaptcha = () => {
+    try {
+      recaptchaRef.current?.clear();
+    } catch {
+      /* Already torn down. */
     }
-    // Update active profile with phone authentication
-    const updated: Partial<UserProfile> = {
-      phoneNumber,
-      isPhoneVerified: true,
-      reputationPoints: (profile.reputationPoints || 450) + 50, // Phone verification reward
-    };
-    await updateProfile(updated);
-    setIsAuthModalOpen(false);
-    return { success: true, message: 'Phone number verified successfully! +50 Reputation Points awarded.' };
+    recaptchaRef.current = null;
+  };
+
+  const requestPhoneOtp = async (
+    phoneNumber: string
+  ): Promise<{ success: boolean; message: string }> => {
+    const trimmed = phoneNumber.trim();
+    if (!trimmed || trimmed.replace(/\D/g, '').length < 9) {
+      return { success: false, message: 'Please enter a valid mobile number (e.g. +234 801 234 5678).' };
+    }
+    // Firebase requires E.164. Nigerian numbers are the common case, so a
+    // leading 0 is rewritten to +234 rather than rejected.
+    const e164 = trimmed.startsWith('+')
+      ? trimmed.replace(/[^\d+]/g, '')
+      : `+234${trimmed.replace(/\D/g, '').replace(/^0/, '')}`;
+
+    try {
+      const confirmation = await signInWithPhoneNumber(auth, e164, ensureRecaptcha());
+      confirmationRef.current = confirmation;
+      phoneFallbackRef.current = false;
+      return { success: true, message: `We sent a 6-digit code to ${e164}.` };
+    } catch (err: any) {
+      // Phone auth needs an authorised domain, a billing-enabled project and a
+      // reCAPTCHA key. None of that holds on localhost, so rather than looking
+      // broken in development we fall back to a local-only flow — and say so,
+      // because a simulated sign-in genuinely will not follow you to another
+      // device.
+      console.warn('Firebase phone auth unavailable, using local fallback:', err);
+      resetRecaptcha();
+      confirmationRef.current = null;
+      phoneFallbackRef.current = true;
+
+      const reason =
+        err?.code === 'auth/unauthorized-domain'
+          ? 'this domain is not in the Firebase authorised list'
+          : err?.code === 'auth/billing-not-enabled'
+            ? 'phone auth needs billing enabled on the Firebase project'
+            : 'phone auth is not configured yet';
+
+      return {
+        success: true,
+        message: `Preview mode — ${reason}. Enter any 6 digits to continue. Note: this local sign-in will NOT carry over to another device.`,
+      };
+    }
+  };
+
+  const signInWithPhone = async (
+    phoneNumber: string,
+    otpCode: string
+  ): Promise<{ success: boolean; message: string }> => {
+    if (!otpCode || otpCode.replace(/\D/g, '').length < 6) {
+      return { success: false, message: 'Enter the 6-digit code we sent you.' };
+    }
+
+    // Real path: confirming the code creates a Firebase user, which is what
+    // makes the account portable across devices.
+    if (confirmationRef.current) {
+      try {
+        await confirmationRef.current.confirm(otpCode);
+        confirmationRef.current = null;
+        resetRecaptcha();
+        handleSetAuthModalOpen(false);
+        // onAuthStateChanged now loads or creates the Firestore profile.
+        return { success: true, message: 'Phone number verified. Welcome back to Optima.' };
+      } catch (err: any) {
+        const message =
+          err?.code === 'auth/invalid-verification-code'
+            ? 'That code did not match. Check the digits and try again.'
+            : err?.code === 'auth/code-expired'
+              ? 'That code has expired. Request a new one.'
+              : 'Could not verify that code. Please request a new one.';
+        return { success: false, message };
+      }
+    }
+
+    // Fallback path: no Firebase user is created, so this is device-local.
+    if (phoneFallbackRef.current) {
+      const draft = { ...readGuestDraft(), name: profile.name || 'Student' };
+      writeGuestDraft(draft);
+      setProfile((prev) => ({ ...prev, phoneNumber, isPhoneVerified: true }));
+      handleSetAuthModalOpen(false);
+      return {
+        success: true,
+        message: 'Verified locally for this preview. Sign in with Google for a profile that follows you across devices.',
+      };
+    }
+
+    return { success: false, message: 'Request a code first.' };
   };
 
   const signOut = async () => {
+    const previousUid = user?.uid;
     await fbSignOut(auth);
     setUser(null);
+
+    // Drop this account's cached copy. Leaving it behind on a shared machine
+    // means the next person sees the previous student's profile.
+    try {
+      if (previousUid) localStorage.removeItem(profileCacheKey(previousUid));
+      localStorage.removeItem(GUEST_DRAFT_KEY);
+    } catch {
+      /* Best effort. */
+    }
+
+    setProfile(GUEST_PROFILE);
+    setIsProfileDrawerOpen(false);
+    setIsEditProfileOpen(false);
+    confirmationRef.current = null;
+    resetRecaptcha();
   };
+
+  /* ---------------------------------------------------------------------- */
+  /* Mutations                                                               */
+  /* ---------------------------------------------------------------------- */
 
   const updateProfile = async (updatedFields: Partial<UserProfile>) => {
     const tierInfo = getReputationTier(updatedFields.reputationPoints ?? profile.reputationPoints);
-    const newProfile = { 
-      ...profile, 
-      ...updatedFields, 
+    const newProfile: UserProfile = {
+      ...profile,
+      ...updatedFields,
       reputationTier: tierInfo.tier,
-      updatedAt: new Date().toISOString() 
+      updatedAt: new Date().toISOString(),
     };
     setProfile(newProfile);
-    localStorage.setItem('optima_student_profile', JSON.stringify(newProfile));
 
     if (user) {
+      cacheProfile(user.uid, newProfile);
       try {
-        const userRef = doc(db, 'users', user.uid);
-        await updateDoc(userRef, updatedFields);
+        await updateDoc(doc(db, 'users', user.uid), updatedFields);
       } catch (err) {
         console.warn('Firestore update profile warning:', err);
       }
+      return;
     }
+
+    // Guest: keep only the onboarding-ish fields, and keep them in the draft
+    // bucket so they can be carried into a real account later. Reputation and
+    // verification state are deliberately not persisted for guests.
+    const draft = readGuestDraft();
+    let touched = false;
+    for (const field of GUEST_DRAFT_FIELDS) {
+      if (updatedFields[field] !== undefined) {
+        (draft as Record<string, unknown>)[field] = updatedFields[field];
+        touched = true;
+      }
+    }
+    if (touched) writeGuestDraft(draft);
   };
 
-  const addReputationPoints = async (points: number, reason?: string) => {
-    const newTotal = (profile.reputationPoints || 0) + points;
-    await updateProfile({ reputationPoints: newTotal });
+  const addReputationPoints = async (points: number, _reason?: string) => {
+    // Points only exist on real accounts. Every action that awards them is
+    // gated by requireAuth, so this is a backstop rather than the main check.
+    if (!user) return;
+    await updateProfile({ reputationPoints: (profile.reputationPoints || 0) + points });
   };
 
-  const submitAuthenticityVerification = async (matricNumber: string, docName: string, docDataUrl?: string): Promise<{ success: boolean; score: number }> => {
-    // Simulated Llama Vision OCR and Institutional Matric Seal matching
+  const submitAuthenticityVerification = async (
+    matricNumber: string,
+    docName: string,
+    docDataUrl?: string
+  ): Promise<{ success: boolean; score: number }> => {
+    if (!requireAuth('verify_authenticity')) return { success: false, score: 0 };
+
+    // Simulated Llama Vision OCR and institutional matric seal matching.
     const aiConfidenceScore = 96 + Math.floor(Math.random() * 4); // 96-99%
-    const updated: Partial<UserProfile> = {
+    await updateProfile({
       matricNumber,
       studentIdDocumentName: docName,
       studentIdDocumentUrl: docDataUrl,
       authenticityStatus: 'verified',
-      authenticityVerificationDate: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+      authenticityVerificationDate: new Date().toLocaleDateString('en-US', {
+        month: 'short',
+        year: 'numeric',
+      }),
       authenticityAiConfidenceScore: aiConfidenceScore,
-      reputationPoints: (profile.reputationPoints || 450) + 150, // Verified Student bonus
-    };
-    await updateProfile(updated);
+      reputationPoints: (profile.reputationPoints || 0) + 150,
+    });
     return { success: true, score: aiConfidenceScore };
   };
 
@@ -291,6 +618,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         profile,
         loading,
+        isGuest,
+        profileSyncing,
         signInWithGoogle,
         signInWithPhone,
         requestPhoneOtp,
@@ -303,7 +632,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isEditProfileOpen,
         setIsEditProfileOpen,
         isAuthModalOpen,
-        setIsAuthModalOpen,
+        setIsAuthModalOpen: handleSetAuthModalOpen,
+        authPrompt,
+        openAuthPrompt,
+        requireAuth,
       }}
     >
       {children}

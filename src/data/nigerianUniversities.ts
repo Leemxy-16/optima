@@ -1,27 +1,51 @@
 /**
- * Nigerian universities — onboarding selection data for the MVP launch.
+ * Nigerian tertiary institutions — onboarding selection data for the MVP launch.
  *
- * Covers the major NUC-approved federal, state and private universities.
- * The NUC licenses new private universities every year, so treat this as a
- * seed list: for production, sync it from the NUC bulletin (or your Django
- * `universities` table) rather than editing this file by hand. Grouped and
- * alphabetised within ownership so the picker reads predictably.
+ * Covers NUC-accredited federal, state and private universities plus the
+ * NBTE-accredited polytechnics and federal universities of education. Optima is
+ * not a university-only product: a large share of Nigerian tertiary students are
+ * in polytechnics and colleges of education, and excluding them from the picker
+ * would exclude them from the app.
  *
- * `abbreviation` is matched during search, so a student can type "unilag",
- * "abu" or "futa" instead of the full name — important on a phone keyboard
- * over a slow connection.
+ * The NUC and NBTE license new institutions every year and periodically rename
+ * or upgrade existing ones, so treat this as a seed list: for production, sync
+ * it from the NUC/NBTE bulletins (or your Django `institutions` table) rather
+ * than editing this file by hand. Grouped by kind, then ownership, then
+ * alphabetised so the picker reads predictably.
+ *
+ * `abbreviation` and `aliases` are both matched during search, so a student can
+ * type "unilag", "abu", "kadpoly" or a former name like "Kano University of
+ * Science and Technology" and still land on the right entry — important on a
+ * phone keyboard over a slow connection.
  */
 
-export type UniversityOwnership = 'Federal' | 'State' | 'Private';
+export type InstitutionOwnership = 'Federal' | 'State' | 'Private';
 
-export interface NigerianUniversity {
+export type InstitutionKind = 'University' | 'Polytechnic' | 'College of Education';
+
+export interface NigerianInstitution {
   name: string;
   abbreviation?: string;
   state: string;
-  ownership: UniversityOwnership;
+  ownership: InstitutionOwnership;
+  /**
+   * Omitted for universities, which are the overwhelming majority — see
+   * `institutionKind()` for the accessor that applies that default.
+   */
+  kind?: InstitutionKind;
+  /**
+   * Former names, colloquial names and common misspellings. A student who knows
+   * their school as "Federal Polytechnic Kaduna" should not fail to find
+   * "Kaduna Polytechnic".
+   */
+  aliases?: string[];
 }
 
-export const NIGERIAN_UNIVERSITIES: NigerianUniversity[] = [
+/** Back-compat aliases for the pre-polytechnic naming. */
+export type UniversityOwnership = InstitutionOwnership;
+export type NigerianUniversity = NigerianInstitution;
+
+export const NIGERIAN_INSTITUTIONS: NigerianInstitution[] = [
   // ===== Federal Universities =====
   { name: 'Ahmadu Bello University, Zaria', abbreviation: 'ABU', state: 'Kaduna', ownership: 'Federal' },
   { name: 'Air Force Institute of Technology, Kaduna', abbreviation: 'AFIT', state: 'Kaduna', ownership: 'Federal' },

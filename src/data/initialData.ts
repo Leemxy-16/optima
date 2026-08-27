@@ -475,8 +475,8 @@ SVD is the exact mathematical foundation behind **Principal Component Analysis (
       officialUrl: 'https://cs50.harvard.edu/x/',
       license: 'CC BY-NC-SA 4.0 (Harvard Open Learning)'
     },
-    videoUrl: 'https://www.youtube.com/embed/zYierUhWZZoj',
-    videoDuration: '1:45:10',
+    videoUrl: 'https://www.youtube.com/watch?v=NKTfNv2T0FE',
+    videoDuration: '2:41:24',
     videoPlatform: 'youtube',
     videoTimestamps: [
       { time: '00:00', seconds: 0, title: 'Introduction to Hexadecimal & Memory Addresses', summary: 'How byte addresses are structured in modern RAM.' },
@@ -686,8 +686,8 @@ def relax(u, v, w):
       officialUrl: 'https://people.math.harvard.edu/~knill/',
       license: 'CC BY-NC-SA 4.0'
     },
-    videoUrl: 'https://www.youtube.com/embed/5T5z4d3sL4k',
-    videoDuration: '46:15',
+    videoUrl: 'https://www.youtube.com/watch?v=xdnKmzu9t6g',
+    videoDuration: '21:11',
     videoPlatform: 'youtube',
     videoTimestamps: [
       { time: '00:00', seconds: 0, title: 'Gradient Vectors $\\nabla f$ & Directional Derivatives', summary: 'Why gradient points in the direction of maximum ascent.' },
@@ -752,9 +752,9 @@ Gradient vectors $\\nabla_\\theta \\mathcal{L}(\\theta)$ form the foundational b
   },
   {
     id: 'res-stan-cs229',
-    title: 'Stanford CS229: Machine Learning Foundations, Backpropagation & Convex Optimization',
-    courseCode: 'STAN-CS229',
-    courseTitle: 'Machine Learning',
+    title: 'Stanford CS230: Deep Learning — Why It Took Off, The Modern AI Toolchain & Project Strategy',
+    courseCode: 'STAN-CS230',
+    courseTitle: 'Deep Learning',
     university: 'Stanford University (Prof. Andrew Ng)',
     department: 'Computer Science & AI',
     resourceType: 'video_lecture',
@@ -766,17 +766,18 @@ Gradient vectors $\\nabla_\\theta \\mathcal{L}(\\theta)$ form the foundational b
       name: 'Stanford University / Stanford Online',
       badge: 'Official Stanford Open OER',
       instructor: 'Prof. Andrew Ng',
-      officialUrl: 'https://cs229.stanford.edu/',
+      officialUrl: 'https://cs230.stanford.edu/',
       license: 'CC BY-NC-SA 4.0'
     },
-    videoUrl: 'https://www.youtube.com/embed/jGwO_UgTS7I',
-    videoDuration: '1:14:20',
+    videoUrl: 'https://www.youtube.com/watch?v=PySo_6S4ZAg',
+    videoDuration: '1:07:52',
     videoPlatform: 'youtube',
     videoTimestamps: [
-      { time: '00:00', seconds: 0, title: 'Supervised Learning & Linear Regression Cost Function', summary: 'Deriving the Mean Squared Error (MSE) objective function.' },
-      { time: '20:15', seconds: 1215, title: 'Batch Gradient Descent vs Normal Equations', summary: 'Analytical solution $\\theta = (X^T X)^{-1} X^T y$ vs iterative SGD.' },
-      { time: '44:30', seconds: 2670, title: 'Logistic Regression & Maximum Likelihood Estimation', summary: 'Deriving sigmoid cross-entropy loss from Bernoulli likelihoods.' },
-      { time: '1:02:00', seconds: 3720, title: 'Convexity, Hessian Matrices & Newton-Raphson Method', summary: 'Second-order quadratic convergence for parameter updates.' }
+      { time: '00:00', seconds: 0, title: 'Introduction & what CS230 covers', summary: 'How the deep learning course is framed and who it is for.' },
+      { time: '03:30', seconds: 210, title: 'Why deep learning is taking off', summary: 'Scale of data and compute as the driver, not new mathematics.' },
+      { time: '08:55', seconds: 535, title: 'The tools of modern AI', summary: 'The practical stack an ML engineer actually works in.' },
+      { time: '23:56', seconds: 1436, title: 'Machine learning vs deep learning vs AI', summary: 'Where the boundaries sit, and why the distinction matters when choosing a method.' },
+      { time: '43:48', seconds: 2628, title: 'The most meaningful successes so far', summary: 'Case studies of deep learning delivering real outcomes.' }
     ],
     author: {
       id: 'usr-stanford-ai',
@@ -936,8 +937,8 @@ The pendulum will never reach a height $h > h_0$. Prof. Lewin puts his chin on t
       officialUrl: 'https://cs50.harvard.edu/x/2026/weeks/0/',
       license: 'CC BY-NC-SA 4.0'
     },
-    videoUrl: 'https://www.youtube.com/embed/2t3_o9r-l00',
-    videoDuration: '1:52:30',
+    videoUrl: 'https://www.youtube.com/watch?v=IDDmrzzB14M',
+    videoDuration: '2:09:29',
     videoPlatform: 'youtube',
     videoTimestamps: [
       { time: '00:00', seconds: 0, title: 'What is Computer Science? Inputs, Outputs & Black Box', summary: 'Defining algorithms as step-by-step instructions for solving problems.' },
