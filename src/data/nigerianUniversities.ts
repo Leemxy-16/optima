@@ -46,6 +46,8 @@ export type UniversityOwnership = InstitutionOwnership;
 export type NigerianUniversity = NigerianInstitution;
 
 export const NIGERIAN_INSTITUTIONS: NigerianInstitution[] = [
+  { name: 'Federal University of Education, Zaria', abbreviation: 'FUEZ', state: 'Kaduna', ownership: 'Federal', kind: 'College of Education', aliases: ['Federal College of Education Zaria', 'FCE Zaria'] },
+  { name: 'Kaduna State Polytechnic', abbreviation: 'KADPOLY', state: 'Kaduna', ownership: 'State', kind: 'Polytechnic', aliases: ['Kaduna Polytechnic', 'KAD Poly'] },
   // ===== Federal Universities =====
   { name: 'Ahmadu Bello University, Zaria', abbreviation: 'ABU', state: 'Kaduna', ownership: 'Federal' },
   { name: 'Air Force Institute of Technology, Kaduna', abbreviation: 'AFIT', state: 'Kaduna', ownership: 'Federal' },
@@ -256,22 +258,27 @@ export function searchUniversities(
   limit = 60
 ): NigerianUniversity[] {
   const q = query.trim().toLowerCase();
-  if (!q) return NIGERIAN_UNIVERSITIES.slice(0, limit);
+  if (!q) return NIGERIAN_INSTITUTIONS.slice(0, limit);
 
   const scored: { uni: NigerianUniversity; score: number }[] = [];
 
-  for (const uni of NIGERIAN_UNIVERSITIES) {
+  for (const uni of NIGERIAN_INSTITUTIONS) {
     const name = uni.name.toLowerCase();
     const abbr = (uni.abbreviation || '').toLowerCase();
     const state = uni.state.toLowerCase();
+    const kind = (uni.kind || 'University').toLowerCase();
+    const aliases = (uni.aliases || []).map((alias) => alias.toLowerCase());
 
     let score = -1;
     if (abbr && abbr === q) score = 0;
     else if (abbr && abbr.startsWith(q)) score = 1;
     else if (name.startsWith(q)) score = 2;
     else if (name.includes(q)) score = 3;
+    else if (aliases.some((alias) => alias.startsWith(q))) score = 3;
+    else if (aliases.some((alias) => alias.includes(q))) score = 4;
     else if (state.startsWith(q)) score = 4;
     else if (abbr && abbr.includes(q)) score = 5;
+    else if (kind.includes(q)) score = 6;
 
     if (score >= 0) scored.push({ uni, score });
   }

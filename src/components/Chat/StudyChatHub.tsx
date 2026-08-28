@@ -19,7 +19,8 @@ import {
   Smile, 
   Paperclip,
   Share2,
-  Lock
+  Lock,
+  X
 } from 'lucide-react';
 import { useAuth } from '../../lib/AuthContext';
 import { AccessibilitySettings, ChatChannel, ChatMessage } from '../../types';
@@ -231,7 +232,7 @@ export const StudyChatHub: React.FC<StudyChatHubProps> = ({
 }) => {
   const { user, profile, addReputationPoints } = useAuth();
   
-  const [channels] = useState<ChatChannel[]>(DEFAULT_CHANNELS);
+  const [channels, setChannels] = useState<ChatChannel[]>(DEFAULT_CHANNELS);
   const [activeChatId, setActiveChatId] = useState<string>(() => {
     if (initialChatTarget) {
       const match = DEFAULT_CHANNELS.find(c => 
@@ -252,6 +253,10 @@ export const StudyChatHub: React.FC<StudyChatHubProps> = ({
   const [codeSnippet, setCodeSnippet] = useState('');
   const [topicTag, setTopicTag] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [showCreateRoom, setShowCreateRoom] = useState(false);
+  const [newRoomName, setNewRoomName] = useState('');
+  const [newRoomTopic, setNewRoomTopic] = useState('Mathematics & Proofs');
+  const [newRoomDescription, setNewRoomDescription] = useState('');
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -317,6 +322,30 @@ export const StudyChatHub: React.FC<StudyChatHubProps> = ({
       return { ...prev, [currentChatKey]: updated };
     });
     addReputationPoints(2, 'Reacted to helpful peer explanation');
+  };
+
+  const handleCreateRoom = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!newRoomName.trim() || !newRoomDescription.trim()) return;
+    const room: ChatChannel = {
+      id: `room-${Date.now()}`,
+      name: newRoomName.trim(),
+      description: newRoomDescription.trim(),
+      type: 'group',
+      topicCategory: newRoomTopic as ChatChannel['topicCategory'],
+      universityScope: 'global_inter_university',
+      participantsCount: 1,
+      lastMessage: 'Room created. Start the first discussion.',
+      lastMessageTime: 'Just now',
+    };
+    setChannels((current) => [room, ...current]);
+    setMessages((current) => ({ ...current, [room.id]: [] }));
+    setActiveChatId(room.id);
+    setChatType('channels');
+    setSelectedDirectPeer(null);
+    setNewRoomName('');
+    setNewRoomDescription('');
+    setShowCreateRoom(false);
   };
 
   return (
@@ -472,8 +501,15 @@ export const StudyChatHub: React.FC<StudyChatHubProps> = ({
             ) : (
               // Group / Campus Rooms
               <div className="space-y-1">
-                <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  {chatType === 'my_campus' ? `${profile.university} Discussion Halls` : 'Topic Group Clarifications'}
+                <div className="flex items-center justify-between px-2 py-1">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    {chatType === 'my_campus' ? `${profile.university} Discussion Halls` : 'Topic Group Clarifications'}
+                  </div>
+                  {chatType === 'channels' && (
+                    <button type="button" onClick={() => setShowCreateRoom(true)} className="flex items-center gap-1 rounded-lg bg-indigo-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-indigo-500" aria-label="Create chat room">
+                      <Plus className="h-3 w-3" /> Create Room
+                    </button>
+                  )}
                 </div>
                 {channels
                   .filter(c => chatType === 'my_campus' ? c.universityScope === 'my_university' : c.universityScope !== 'my_university')
@@ -710,6 +746,23 @@ export const StudyChatHub: React.FC<StudyChatHubProps> = ({
           </div>
         </div>
       </div>
+
+      {showCreateRoom && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <form onSubmit={handleCreateRoom} className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-900" role="dialog" aria-modal="true" aria-labelledby="create-room-title">
+            <div className="flex items-center justify-between">
+              <div><h3 id="create-room-title" className="text-base font-bold text-slate-900 dark:text-white">Create Chat Room</h3><p className="text-xs text-slate-500 dark:text-slate-400">Start a focused space for peer learning.</p></div>
+              <button type="button" onClick={() => setShowCreateRoom(false)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close create room"><X className="h-4 w-4" /></button>
+            </div>
+            <input required value={newRoomName} onChange={(event) => setNewRoomName(event.target.value)} placeholder="Room name, e.g. Real Analysis Proof Clinic" className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
+            <select value={newRoomTopic} onChange={(event) => setNewRoomTopic(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">
+              <option>Mathematics & Proofs</option><option>Algorithms & Data Structures</option><option>Systems & Operating Systems</option><option>AI, ML & Data Science</option><option>General Academics</option>
+            </select>
+            <textarea required value={newRoomDescription} onChange={(event) => setNewRoomDescription(event.target.value)} placeholder="What will students work on together?" rows={3} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
+            <button type="submit" className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-500">Create Room</button>
+          </form>
+        </div>
+      )}
     </div>
   );
 };

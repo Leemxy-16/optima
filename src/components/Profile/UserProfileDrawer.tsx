@@ -51,7 +51,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ accessibil
   const [docUploadSuccess, setDocUploadSuccess] = useState(false);
   const [selectedFileName, setSelectedFileName] = useState(profile.studentIdDocumentName || '');
 
-  const tier = getReputationTier(profile.reputationPoints || 450);
+  const tier = getReputationTier(profile.reputationPoints ?? 0);
 
   if (!isProfileDrawerOpen) return null;
 

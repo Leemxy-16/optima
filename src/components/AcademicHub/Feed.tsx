@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { lazy, Suspense, useState, useMemo } from 'react';
 import { 
   Filter, 
   SortAsc, 
@@ -13,8 +13,11 @@ import {
 } from 'lucide-react';
 import { AcademicResource, AccessibilitySettings, ResourceType } from '../../types';
 import { ResourceCard } from './ResourceCard';
-import { AcademicReelsFeed } from '../Reels/AcademicReelsFeed';
 import { useAuth } from '../../lib/AuthContext';
+
+const AcademicReelsFeed = lazy(async () => ({
+  default: (await import('../Reels/AcademicReelsFeed')).AcademicReelsFeed,
+}));
 
 interface FeedProps {
   resources: AcademicResource[];
@@ -177,17 +180,19 @@ export const Feed: React.FC<FeedProps> = ({
 
       {/* Render Reels View OR Document Grid View */}
       {viewMode === 'reels' ? (
-        <AcademicReelsFeed
-          resources={resources}
-          onOpenResource={onOpenResource}
-          onToggleBookmark={onToggleBookmark}
-          onToggleUpvote={onToggleUpvote}
-          onAskAIAboutResource={onAskAIAboutResource}
-          accessibility={accessibility}
-          onAddComment={onAddComment}
-          initialResourceId={focusedReelId}
-          onSwitchToGridView={() => setViewMode('grid')}
-        />
+        <Suspense fallback={<div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400" role="status">Loading EduReels...</div>}>
+          <AcademicReelsFeed
+            resources={resources}
+            onOpenResource={onOpenResource}
+            onToggleBookmark={onToggleBookmark}
+            onToggleUpvote={onToggleUpvote}
+            onAskAIAboutResource={onAskAIAboutResource}
+            accessibility={accessibility}
+            onAddComment={onAddComment}
+            initialResourceId={focusedReelId}
+            onSwitchToGridView={() => setViewMode('grid')}
+          />
+        </Suspense>
       ) : (
         <>
           {/* Social Academic Post & Resource Composer Card */}

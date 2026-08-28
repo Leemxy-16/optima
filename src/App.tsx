@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import { 
   AcademicResource, 
   AccessibilitySettings, 
@@ -15,22 +15,40 @@ import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
 import { LowBandwidthBanner } from './components/LowBandwidthBanner';
 import { Feed } from './components/AcademicHub/Feed';
-import { AcademicReelsFeed } from './components/Reels/AcademicReelsFeed';
+import { SocialFeed } from './components/AcademicHub/SocialFeed';
 import { ResourceModal } from './components/AcademicHub/ResourceModal';
 import { UploadResourceModal } from './components/AcademicHub/UploadResourceModal';
-import { StudySyncMatcher } from './components/StudySync/StudySyncMatcher';
-import { CurriculumModernizerView } from './components/CurriculumModernizer/CurriculumModernizerView';
-import { AIAssistantView } from './components/AIAssistant/AIAssistantView';
-import { DiagramAccessibilityInspector } from './components/AccessibilityStudio/DiagramAccessibilityInspector';
-import { SimulationPlayground } from './components/InteractiveSandbox/SimulationPlayground';
-import { UniversityNetwork } from './components/UniversityNetwork/UniversityNetwork';
-import { StudyChatHub } from './components/Chat/StudyChatHub';
 import { EditProfileModal } from './components/Profile/EditProfileModal';
 import { UserProfileDrawer } from './components/Profile/UserProfileDrawer';
 import { AuthModal } from './components/Auth/AuthModal';
 import { OnboardingFlow, ONBOARDING_STORAGE_KEY } from './components/Onboarding/OnboardingFlow';
 import { useAuth } from './lib/AuthContext';
 import { getCuratedVideoResourcesFor } from './lib/youtubeService';
+
+const AcademicReelsFeed = lazy(async () => ({
+  default: (await import('./components/Reels/AcademicReelsFeed')).AcademicReelsFeed,
+}));
+const StudySyncMatcher = lazy(async () => ({
+  default: (await import('./components/StudySync/StudySyncMatcher')).StudySyncMatcher,
+}));
+const CurriculumModernizerView = lazy(async () => ({
+  default: (await import('./components/CurriculumModernizer/CurriculumModernizerView')).CurriculumModernizerView,
+}));
+const AIAssistantView = lazy(async () => ({
+  default: (await import('./components/AIAssistant/AIAssistantView')).AIAssistantView,
+}));
+const DiagramAccessibilityInspector = lazy(async () => ({
+  default: (await import('./components/AccessibilityStudio/DiagramAccessibilityInspector')).DiagramAccessibilityInspector,
+}));
+const SimulationPlayground = lazy(async () => ({
+  default: (await import('./components/InteractiveSandbox/SimulationPlayground')).SimulationPlayground,
+}));
+const UniversityNetwork = lazy(async () => ({
+  default: (await import('./components/UniversityNetwork/UniversityNetwork')).UniversityNetwork,
+}));
+const StudyChatHub = lazy(async () => ({
+  default: (await import('./components/Chat/StudyChatHub')).StudyChatHub,
+}));
 
 export default function App() {
   const { 
@@ -260,10 +278,10 @@ export default function App() {
       />
 
       {/* Responsive Main Layout Container */}
-      <div className="max-w-[1600px] mx-auto w-full px-3 sm:px-5 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className={`max-w-[1600px] mx-auto w-full px-3 sm:px-5 py-5 flex-1 grid grid-cols-1 ${activeTab === 'academic_hub' ? '' : 'lg:grid-cols-12'} gap-5 items-start`}>
 
         {/* Left Interactive Sidebar Filter & Navigation */}
-        <aside className="lg:col-span-3">
+        <aside className={activeTab === 'academic_hub' ? 'hidden' : 'lg:col-span-3'}>
           <Sidebar
             activeTab={activeTab}
             setActiveTab={setActiveTab}
@@ -277,7 +295,14 @@ export default function App() {
         </aside>
 
         {/* Center / Right Content Panel */}
-        <main className="lg:col-span-9 space-y-6" id="main-content-region">
+        <main className={`${activeTab === 'academic_hub' ? 'w-full' : 'lg:col-span-9'} space-y-6`} id="main-content-region">
+          <Suspense
+            fallback={(
+              <div className="min-h-48 rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400" role="status">
+                Loading academic workspace...
+              </div>
+            )}
+          >
           
           {/* Opitam Academic EduReels */}
           {activeTab === 'academic_reels' && (
@@ -293,8 +318,16 @@ export default function App() {
             />
           )}
 
-          {/* Academic Repository Feed */}
+          {/* Clean Home social feed */}
           {activeTab === 'academic_hub' && (
+            <SocialFeed
+              accessibility={accessibility}
+              onOpenUpload={() => setIsUploadModalOpen(true)}
+            />
+          )}
+
+          {/* Isolated academic resource repository */}
+          {activeTab === 'academic_repository' && (
             <Feed
               resources={resources}
               searchQuery={searchQuery}
@@ -362,6 +395,7 @@ export default function App() {
               preloadedTitle={inspectorTitle}
             />
           )}
+          </Suspense>
 
         </main>
       </div>

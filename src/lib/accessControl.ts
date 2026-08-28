@@ -50,6 +50,7 @@ const DEFAULT_PROMPT: AuthPrompt = {
  */
 export const GUEST_ALLOWED_TABS: ReadonlySet<NavigationTab> = new Set<NavigationTab>([
   'academic_hub',
+  'academic_repository',
   'academic_reels',
   'interactive_sandbox',
 ]);

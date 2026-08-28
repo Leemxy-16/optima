@@ -14,6 +14,7 @@ import {
   Video,
   MessageSquare,
   Building2,
+  BookOpen,
   Eye,
   WifiOff,
   Wifi,
@@ -54,7 +55,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const { profile, setIsProfileDrawerOpen } = useAuth();
-  const tier = getReputationTier(profile.reputationPoints || 450);
+  const tier = getReputationTier(profile.reputationPoints ?? 0);
   const { mode: themeMode, resolvedTheme, cycleMode } = useTheme();
 
   // Light -> Dark -> Follow System -> Light. The icon shows the *current* mode,
@@ -85,6 +86,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   // reveal their label only once selected (keeps the bar calm at 9 modules).
   const navItems: { id: NavigationTab; label: string; icon: any; badge?: string }[] = [
     { id: 'academic_hub', label: 'Home', icon: Home },
+    { id: 'academic_repository', label: 'Academic Repository', icon: BookOpen },
     { id: 'academic_reels', label: 'EduReels', icon: Video, badge: 'Live' },
     { id: 'interactive_sandbox', label: 'Simulation Lab', icon: Activity },
     { id: 'university_network', label: 'Campus Network', icon: Building2 },
@@ -136,7 +138,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                     OPTIMA
                   </span>
                   <span className="text-[9px] font-bold px-1.5 py-px rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                    🇳🇬 NG
                   </span>
                 </div>
                 <span className="text-[9px] font-medium text-slate-400 tracking-wide">Academic Network</span>
@@ -146,7 +147,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* ===== Icon-only module rail. Label expands only for the active view. ===== */}
           <nav
-            className={`hidden lg:flex items-center gap-1 p-1 rounded-2xl ${
+            className={`flex min-w-0 flex-1 items-center justify-start gap-1 overflow-x-auto p-1 rounded-2xl scrollbar-none ${
               accessibility.highContrast
                 ? 'border border-white'
                 : 'bg-slate-100/70 dark:bg-slate-900/70'
@@ -164,8 +165,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className={`group relative flex items-center justify-center h-10 rounded-xl font-bold transition-all duration-300 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                     isActive
                       ? accessibility.highContrast
-                        ? 'bg-white text-black px-3.5'
-                        : 'bg-white text-indigo-600 px-3.5 shadow-md shadow-indigo-500/10 dark:bg-slate-800 dark:text-indigo-400'
+                        ? 'bg-white text-black w-10'
+                        : 'bg-white text-indigo-600 w-10 shadow-md shadow-indigo-500/10 dark:bg-slate-800 dark:text-indigo-400'
                       : accessibility.highContrast
                         ? 'text-white hover:bg-slate-800 w-10'
                         : 'text-slate-500 hover:text-indigo-600 hover:bg-white/80 w-10 dark:text-slate-400 dark:hover:text-indigo-400 dark:hover:bg-slate-800/80'
@@ -182,14 +183,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     )}
                   </span>
 
-                  {/* Label: revealed only when this module is the selected view */}
-                  <span
-                    className={`overflow-hidden whitespace-nowrap text-[12.5px] transition-all duration-300 ease-out ${
-                      isActive ? 'max-w-[170px] opacity-100 ml-2' : 'max-w-0 opacity-0 ml-0'
-                    }`}
-                  >
-                    {item.label}
-                  </span>
+                  <span className="sr-only">{item.label}</span>
 
                   {/* Hover tooltip so collapsed icons stay discoverable */}
                   {!isActive && (

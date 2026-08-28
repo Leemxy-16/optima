@@ -60,6 +60,7 @@ def is_cauchy_approximated(seq_fn, epsilon=1e-5, N=1000):
   const [selectedMode, setSelectedMode] = useState<'intuitive' | 'rigorous-proof' | 'coding-analogy'>('intuitive');
   const [selectedCourseContext, setSelectedCourseContext] = useState('CS301 / MATH220');
   const [isLoading, setIsLoading] = useState(false);
+  const [requestError, setRequestError] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const presetQueries = [
@@ -73,6 +74,7 @@ def is_cauchy_approximated(seq_fn, epsilon=1e-5, N=1000):
   const handleSend = async (queryToSend?: string) => {
     const q = queryToSend || inputQuery;
     if (!q.trim() || isLoading) return;
+    setRequestError('');
 
     const userMessage: AIAssistantMessage = {
       id: 'msg-u-' + Date.now(),
@@ -96,6 +98,9 @@ def is_cauchy_approximated(seq_fn, epsilon=1e-5, N=1000):
         }),
       });
 
+      if (!response.ok) {
+        throw new Error(`Assistant request failed with status ${response.status}`);
+      }
       const data = await response.json();
       if (data.success) {
         const assistantMessage: AIAssistantMessage = {
@@ -113,9 +118,12 @@ def is_cauchy_approximated(seq_fn, epsilon=1e-5, N=1000):
           },
         };
         setMessages(prev => [...prev, assistantMessage]);
+      } else {
+        throw new Error(data.message || 'The assistant could not answer that inquiry.');
       }
     } catch (err) {
       console.error('Study assistant error:', err);
+      setRequestError('The assistant is temporarily unavailable. Your inquiry is still in the thread; please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -201,6 +209,11 @@ def is_cauchy_approximated(seq_fn, epsilon=1e-5, N=1000):
       </div>
 
       {/* Messages Thread */}
+      {requestError && (
+        <div className="p-3 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200 text-xs" role="alert">
+          {requestError}
+        </div>
+      )}
       <div className="space-y-3">
         {messages.map((msg) => (
           <div

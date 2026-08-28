@@ -31,6 +31,7 @@ export const CurriculumModernizerView: React.FC<CurriculumModernizerViewProps> =
   const [customLegacyTopics, setCustomLegacyTopics] = useState('');
   const [customTargetField, setCustomTargetField] = useState('Full-Stack Software Engineering & Cloud Native Systems');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [generationError, setGenerationError] = useState('');
   const [showCustomModal, setShowCustomModal] = useState(false);
 
   const handleModernizeCustom = async (e: React.FormEvent) => {
@@ -38,6 +39,7 @@ export const CurriculumModernizerView: React.FC<CurriculumModernizerViewProps> =
     if (!customCourseCode.trim() || !customLegacyTopics.trim()) return;
 
     setIsGenerating(true);
+    setGenerationError('');
     try {
       const res = await fetch('/api/ai/curriculum-modernize', {
         method: 'POST',
@@ -50,6 +52,7 @@ export const CurriculumModernizerView: React.FC<CurriculumModernizerViewProps> =
         }),
       });
 
+      if (!res.ok) throw new Error(`Modernizer request failed with status ${res.status}`);
       const data = await res.json();
       if (data.success) {
         const newPlan: ModernizationPlan = {
@@ -69,9 +72,12 @@ export const CurriculumModernizerView: React.FC<CurriculumModernizerViewProps> =
         setCustomCourseCode('');
         setCustomCourseTitle('');
         setCustomLegacyTopics('');
+      } else {
+        throw new Error(data.message || 'The syllabus could not be modernized.');
       }
     } catch (err) {
       console.error('Modernization error:', err);
+      setGenerationError('The curriculum service is temporarily unavailable. Please try again.');
     } finally {
       setIsGenerating(false);
     }
@@ -84,6 +90,11 @@ export const CurriculumModernizerView: React.FC<CurriculumModernizerViewProps> =
       aria-label="Dynamic Curriculum Modernization AI Engine"
     >
       {/* Header Banner */}
+      {generationError && (
+        <div className="p-3 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200 text-xs" role="alert">
+          {generationError}
+        </div>
+      )}
       <div className={`p-6 rounded-xl border ${
         accessibility.highContrast 
           ? 'bg-black text-white border-2 border-white' 

@@ -30,6 +30,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { AcademicResource, AccessibilitySettings, Comment } from '../../types';
 import { YouTubePlayer, YouTubePlayerHandle } from '../Video/YouTubePlayer';
+import { youTubeThumbnail } from '../../lib/youtube';
 
 interface AcademicReelsFeedProps {
   resources: AcademicResource[];
@@ -315,7 +316,7 @@ export const AcademicReelsFeed: React.FC<AcademicReelsFeedProps> = ({
   }
 
   return (
-    <div className="flex flex-col items-center w-full max-w-5xl mx-auto space-y-4">
+    <div className="flex flex-col items-center w-full max-w-[1500px] mx-auto space-y-4">
       
       {/* Top Controls Bar: View Switcher, Filter Chips & Search */}
       <div className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 shadow-xs">
@@ -391,10 +392,10 @@ export const AcademicReelsFeed: React.FC<AcademicReelsFeedProps> = ({
       </div>
 
       {/* Main Reel Viewport Container */}
-      <div className="relative w-full flex flex-col md:flex-row items-center justify-center gap-4">
+      <div className="relative w-full grid grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(260px,3fr)] items-start gap-5">
         
         {/* Previous Reel Navigation Button (Desktop Left) */}
-        <div className="hidden lg:flex flex-col items-center gap-2">
+        <div className="hidden lg:flex flex-col items-center gap-2 lg:absolute lg:-left-14 lg:top-1/2 lg:-translate-y-1/2">
           <button
             onClick={handlePrev}
             disabled={currentIndex === 0}
@@ -413,7 +414,7 @@ export const AcademicReelsFeed: React.FC<AcademicReelsFeedProps> = ({
 
         {/* The Vertical / Cinematic Reel Card */}
         <div 
-          className="relative w-full max-w-[620px] aspect-[9/14] sm:aspect-[9/13] md:aspect-[9/12] max-h-[82vh] bg-black rounded-2xl overflow-hidden shadow-2xl border border-slate-800 flex flex-col justify-between select-none"
+          className="relative w-full aspect-video min-h-[360px] lg:min-h-[560px] bg-black rounded-2xl overflow-hidden shadow-2xl border border-slate-800 flex flex-col justify-between select-none"
           onDoubleClick={() => handleDoubleTap(currentReel)}
         >
           {/* The custom player. Not a bare YouTube iframe: EduReels owns the
@@ -938,7 +939,7 @@ export const AcademicReelsFeed: React.FC<AcademicReelsFeedProps> = ({
         </div>
 
         {/* Next Reel Navigation Button (Desktop Right) */}
-        <div className="hidden lg:flex flex-col items-center gap-2">
+        <div className="hidden lg:flex flex-col items-center gap-2 lg:absolute lg:-right-14 lg:top-1/2 lg:-translate-y-1/2">
           <button
             onClick={handleNext}
             disabled={currentIndex === filteredReels.length - 1}
@@ -954,6 +955,50 @@ export const AcademicReelsFeed: React.FC<AcademicReelsFeedProps> = ({
           </button>
           <span className="text-[10px] text-slate-400 font-mono">Press [↓]</span>
         </div>
+
+        {/* Up Next replaces the old wall-of-text grid with a focused queue. */}
+        <aside className="w-full rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900" aria-label="Up Next lecture queue">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div>
+              <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900 dark:text-white">
+                <Layers className="h-4 w-4 text-indigo-500" />
+                Up Next
+              </h3>
+              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{filteredReels.length} open lectures</p>
+            </div>
+            <span className="rounded-full bg-indigo-50 px-2 py-1 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">{currentIndex + 1} / {filteredReels.length}</span>
+          </div>
+          <div className="max-h-[560px] space-y-2 overflow-y-auto pr-1">
+            {filteredReels.map((reel, idx) => (
+              <button
+                key={reel.id}
+                type="button"
+                onClick={() => {
+                  setCurrentIndex(idx);
+                  setSelectedTimestampSec(null);
+                  setActiveSideDrawer('none');
+                }}
+                className={`flex w-full gap-3 rounded-xl border p-2.5 text-left transition-colors ${
+                  currentIndex === idx
+                    ? 'border-indigo-500 bg-indigo-50 dark:border-indigo-500 dark:bg-indigo-950/50'
+                    : 'border-slate-200 bg-slate-50 hover:border-indigo-300 dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-indigo-700'
+                }`}
+                aria-current={currentIndex === idx ? 'true' : undefined}
+              >
+                <div className="relative flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-950">
+                  <img src={youTubeThumbnail(reel.videoUrl ?? '')} alt="" className="h-full w-full object-cover opacity-80" loading="lazy" />
+                  <Play className="absolute h-5 w-5 fill-white text-white" />
+                  <span className="absolute bottom-1 right-1 rounded bg-black/75 px-1 text-[9px] font-mono text-white">{reel.videoDuration || '45:00'}</span>
+                </div>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[10px] font-bold text-indigo-600 dark:text-indigo-400">{reel.courseCode}</span>
+                  <span className="mt-0.5 block line-clamp-2 text-xs font-bold leading-snug text-slate-800 dark:text-slate-100">{reel.title}</span>
+                  <span className="mt-1 block truncate text-[10px] text-slate-500 dark:text-slate-400">{reel.institutionalSource?.instructor || reel.university}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </aside>
 
       </div>
 
@@ -977,7 +1022,7 @@ export const AcademicReelsFeed: React.FC<AcademicReelsFeedProps> = ({
       </div>
 
       {/* Horizontal Carousel of All Available Reels */}
-      <div className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-xs">
+      <div className="hidden w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-xs">
         <div className="flex items-center justify-between mb-3">
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
             <Layers className="w-3.5 h-3.5 text-indigo-500" />

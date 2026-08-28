@@ -12,7 +12,8 @@ import {
   X,
   Check,
   Search,
-  BookOpen
+  BookOpen,
+  Plus
 } from 'lucide-react';
 import { PeerProfile, AccessibilitySettings } from '../../types';
 import { PEER_PROFILES } from '../../data/initialData';
@@ -26,6 +27,14 @@ interface PeerMessage {
   sender: 'user' | 'peer';
   text: string;
   timestamp: string;
+}
+
+interface MatchRequest {
+  id: string;
+  title: string;
+  details: string;
+  goal: string;
+  createdAt: string;
 }
 
 export const StudySyncMatcher: React.FC<StudySyncMatcherProps> = ({ accessibility }) => {
@@ -53,6 +62,27 @@ export const StudySyncMatcher: React.FC<StudySyncMatcherProps> = ({ accessibilit
   const [newMessageText, setNewMessageText] = useState('');
   const [scheduledSlot, setScheduledSlot] = useState('Wed 7:00 PM');
   const [scheduleSuccess, setScheduleSuccess] = useState(false);
+  const [showMatchRequest, setShowMatchRequest] = useState(false);
+  const [matchRequests, setMatchRequests] = useState<MatchRequest[]>([]);
+  const [requestTitle, setRequestTitle] = useState('');
+  const [requestDetails, setRequestDetails] = useState('');
+  const [requestGoal, setRequestGoal] = useState('Capstone Partner');
+
+  const handleCreateMatchRequest = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!requestTitle.trim() || !requestDetails.trim()) return;
+    setMatchRequests((current) => [{
+      id: `match-request-${Date.now()}`,
+      title: requestTitle.trim(),
+      details: requestDetails.trim(),
+      goal: requestGoal,
+      createdAt: 'Just now',
+    }, ...current]);
+    setRequestTitle('');
+    setRequestDetails('');
+    setRequestGoal('Capstone Partner');
+    setShowMatchRequest(false);
+  };
 
   const handleRunMatchmaker = async () => {
     setIsMatching(true);
@@ -187,19 +217,29 @@ export const StudySyncMatcher: React.FC<StudySyncMatcherProps> = ({ accessibilit
             </p>
           </div>
 
-          <button
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <button
+              id="create-match-request-btn"
+              onClick={() => setShowMatchRequest(true)}
+              className="px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5 bg-indigo-600 text-white hover:bg-indigo-500"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Create Match Request</span>
+            </button>
+            <button
             id="run-ai-matchmaking-btn"
             onClick={handleRunMatchmaker}
             disabled={isMatching}
-            className={`px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0 ${
+            className={`px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5 transition-colors ${
               accessibility.highContrast
                 ? 'bg-white text-black border-2 border-white'
                 : 'bg-slate-900 hover:bg-slate-800 text-white dark:bg-slate-100 dark:text-slate-900'
             }`}
-          >
+            >
             <Sparkles className="w-3.5 h-3.5" />
             <span>{isMatching ? 'Calculating...' : 'Recalculate Synergy'}</span>
-          </button>
+            </button>
+          </div>
         </div>
 
         {/* User Configuration Matrix */}
@@ -242,6 +282,17 @@ export const StudySyncMatcher: React.FC<StudySyncMatcherProps> = ({ accessibilit
           </div>
         </div>
       </div>
+
+      {matchRequests.length > 0 && (
+        <div className="space-y-2">
+          {matchRequests.map((request) => (
+            <div key={request.id} className="rounded-xl border border-indigo-200 bg-indigo-50 p-3 dark:border-indigo-900 dark:bg-indigo-950/40">
+              <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-bold text-indigo-800 dark:text-indigo-200">Your Match Request • {request.goal}</p><h2 className="mt-1 text-sm font-bold text-slate-900 dark:text-white">{request.title}</h2></div><span className="text-[10px] text-slate-500">{request.createdAt}</span></div>
+              <p className="mt-1 text-xs text-slate-700 dark:text-slate-300">{request.details}</p>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Main Matching Grid & Synergy Inspector */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -592,6 +643,18 @@ export const StudySyncMatcher: React.FC<StudySyncMatcherProps> = ({ accessibilit
             </form>
 
           </div>
+        </div>
+      )}
+
+      {showMatchRequest && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <form onSubmit={handleCreateMatchRequest} className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-900" role="dialog" aria-modal="true" aria-labelledby="create-match-request-title">
+            <div className="flex items-center justify-between"><div><h2 id="create-match-request-title" className="text-base font-bold text-slate-900 dark:text-white">Create Match Request</h2><p className="text-xs text-slate-500 dark:text-slate-400">Tell compatible scholars what you want to build or study.</p></div><button type="button" onClick={() => setShowMatchRequest(false)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close match request"><X className="h-4 w-4" /></button></div>
+            <input required value={requestTitle} onChange={(event) => setRequestTitle(event.target.value)} placeholder="Request title, e.g. React + Django capstone team" className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
+            <select value={requestGoal} onChange={(event) => setRequestGoal(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"><option>Capstone Partner</option><option>Study Group</option><option>Exam Prep Buddy</option><option>Hackathon Team</option></select>
+            <textarea required value={requestDetails} onChange={(event) => setRequestDetails(event.target.value)} placeholder="Describe the skills, course, timeline, or project requirements..." rows={4} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
+            <button type="submit" className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-500">Publish Match Request</button>
+          </form>
         </div>
       )}
 

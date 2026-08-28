@@ -36,6 +36,7 @@ export const DiagramAccessibilityInspector: React.FC<DiagramAccessibilityInspect
     } : null
   );
   const [copied, setCopied] = useState(false);
+  const [analysisError, setAnalysisError] = useState('');
 
   const sampleDiagrams = [
     {
@@ -54,6 +55,7 @@ export const DiagramAccessibilityInspector: React.FC<DiagramAccessibilityInspect
 
   const handleAnalyzeDiagram = async () => {
     setIsAnalyzing(true);
+    setAnalysisError('');
     try {
       const res = await fetch('/api/ai/diagram-alt-text', {
         method: 'POST',
@@ -63,12 +65,16 @@ export const DiagramAccessibilityInspector: React.FC<DiagramAccessibilityInspect
           diagramContext: diagramContext,
         }),
       });
+      if (!res.ok) throw new Error(`Vision request failed with status ${res.status}`);
       const data = await res.json();
       if (data.success) {
         setResult(data);
+      } else {
+        throw new Error(data.message || 'The diagram could not be analyzed.');
       }
     } catch (e) {
       console.error('Vision analysis error', e);
+      setAnalysisError('The vision service is temporarily unavailable. Please try again.');
     } finally {
       setIsAnalyzing(false);
     }
@@ -88,6 +94,11 @@ export const DiagramAccessibilityInspector: React.FC<DiagramAccessibilityInspect
       aria-label="Computer Vision Technical Diagram Accessibility Studio"
     >
       {/* Top Banner */}
+      {analysisError && (
+        <div className="p-3 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200 text-xs" role="alert">
+          {analysisError}
+        </div>
+      )}
       <div className={`p-4 rounded-lg border ${
         accessibility.highContrast 
           ? 'bg-black text-white border-2 border-white' 

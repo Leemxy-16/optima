@@ -15,7 +15,8 @@ import {
   Plus,
   Compass,
   MapPin,
-  ExternalLink
+  ExternalLink,
+  X
 } from 'lucide-react';
 import { useAuth } from '../../lib/AuthContext';
 import { AccessibilitySettings, UniversityHubInfo } from '../../types';
@@ -284,6 +285,38 @@ const GLOBAL_UNIVERSITIES: UniversityHubInfo[] = [
     }
   },
   {
+    id: 'fuez',
+    name: 'Federal University of Education, Zaria (FUEZ)',
+    shortCode: 'FUEZ',
+    country: 'Nigeria',
+    city: 'Zaria, Kaduna State',
+    studentCount: 1850,
+    verifiedNotesCount: 142,
+    topCourses: ['EDU 301 Educational Psychology', 'CSC 201 Computer Studies', 'MTH 201 Mathematics Education', 'GST 203 Communication Skills'],
+    activeDiscussionsCount: 38,
+    colors: {
+      primary: '#0F766E',
+      badgeBg: 'bg-teal-50 dark:bg-teal-950/40 border-teal-200 dark:border-teal-900',
+      badgeText: 'text-teal-700 dark:text-teal-300'
+    }
+  },
+  {
+    id: 'kadpoly',
+    name: 'Kaduna State Polytechnic (KADPOLY)',
+    shortCode: 'KADPOLY',
+    country: 'Nigeria',
+    city: 'Kaduna, Kaduna State',
+    studentCount: 2100,
+    verifiedNotesCount: 156,
+    topCourses: ['CSC 305 Data Structures', 'EEE 213 Circuit Theory', 'MTH 205 Applied Mathematics', 'BUS 204 Entrepreneurship'],
+    activeDiscussionsCount: 44,
+    colors: {
+      primary: '#B45309',
+      badgeBg: 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-900',
+      badgeText: 'text-amber-700 dark:text-amber-300'
+    }
+  },
+  {
     id: 'futa',
     name: 'Federal University of Technology Akure (FUTA)',
     shortCode: 'FUTA',
@@ -325,6 +358,39 @@ export const UniversityNetwork: React.FC<UniversityNetworkProps> = ({
   const { profile, setIsEditProfileOpen } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'my_university' | 'global'>('all');
+  const [showCommunityModal, setShowCommunityModal] = useState(false);
+  const [communityName, setCommunityName] = useState('');
+  const [communityCity, setCommunityCity] = useState('');
+  const [communityDescription, setCommunityDescription] = useState('');
+  const [communityCreated, setCommunityCreated] = useState<string | null>(null);
+  const [customCommunities, setCustomCommunities] = useState<UniversityHubInfo[]>([]);
+
+  const handleCreateCommunity = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!communityName.trim() || !communityCity.trim()) return;
+    const customCommunity: UniversityHubInfo = {
+      id: `community-${Date.now()}`,
+      name: communityName.trim(),
+      shortCode: communityName.trim().slice(0, 8).toUpperCase(),
+      country: 'Nigeria',
+      city: communityCity.trim(),
+      studentCount: 1,
+      verifiedNotesCount: 0,
+      topCourses: communityDescription.trim() ? [communityDescription.trim()] : ['New campus discussion hub'],
+      activeDiscussionsCount: 1,
+      colors: {
+        primary: '#4F46E5',
+        badgeBg: 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-900',
+        badgeText: 'text-indigo-700 dark:text-indigo-300'
+      }
+    };
+    setCustomCommunities((current) => [customCommunity, ...current]);
+    setCommunityCreated(communityName.trim());
+    setCommunityName('');
+    setCommunityCity('');
+    setCommunityDescription('');
+    setShowCommunityModal(false);
+  };
 
   const myUniversityInfo = useMemo(() => {
     return GLOBAL_UNIVERSITIES.find(u => 
@@ -349,7 +415,7 @@ export const UniversityNetwork: React.FC<UniversityNetworkProps> = ({
   }, [profile.university]);
 
   const filteredUniversities = useMemo(() => {
-    return GLOBAL_UNIVERSITIES.filter(u => {
+    return [...customCommunities, ...GLOBAL_UNIVERSITIES].filter(u => {
       if (selectedFilter === 'my_university') {
         return u.shortCode.toLowerCase() === profile.university.toLowerCase() ||
                u.name.toLowerCase().includes(profile.university.toLowerCase());
@@ -361,7 +427,7 @@ export const UniversityNetwork: React.FC<UniversityNetworkProps> = ({
              u.country.toLowerCase().includes(q) ||
              u.topCourses.some(c => c.toLowerCase().includes(q));
     });
-  }, [searchQuery, selectedFilter, profile.university]);
+  }, [searchQuery, selectedFilter, profile.university, customCommunities]);
 
   return (
     <div className="space-y-6" id="university-network-container">
@@ -472,7 +538,17 @@ export const UniversityNetwork: React.FC<UniversityNetworkProps> = ({
             className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
           />
         </div>
+        <button type="button" onClick={() => setShowCommunityModal(true)} className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-500" aria-label="Add community">
+          <Plus className="h-3.5 w-3.5" /> Add Community
+        </button>
       </div>
+
+      {communityCreated && (
+        <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200" role="status">
+          <span><strong>{communityCreated}</strong> community initialized. Your campus chat is ready to grow.</span>
+          <button type="button" onClick={() => setCommunityCreated(null)} className="font-bold underline">Dismiss</button>
+        </div>
+      )}
 
       {/* University Hubs Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -594,6 +670,21 @@ export const UniversityNetwork: React.FC<UniversityNetworkProps> = ({
           >
             Add Your College to Opitam
           </button>
+        </div>
+      )}
+
+      {showCommunityModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <form onSubmit={handleCreateCommunity} className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-900" role="dialog" aria-modal="true" aria-labelledby="add-community-title">
+            <div className="flex items-center justify-between">
+              <div><h2 id="add-community-title" className="text-base font-bold text-slate-900 dark:text-white">Add Community</h2><p className="text-xs text-slate-500 dark:text-slate-400">Start a hub and dedicated campus chat.</p></div>
+              <button type="button" onClick={() => setShowCommunityModal(false)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close add community"><X className="h-4 w-4" /></button>
+            </div>
+            <input required value={communityName} onChange={(event) => setCommunityName(event.target.value)} placeholder="Institution name" className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
+            <input required value={communityCity} onChange={(event) => setCommunityCity(event.target.value)} placeholder="City and state" className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
+            <textarea value={communityDescription} onChange={(event) => setCommunityDescription(event.target.value)} placeholder="What should students discuss here?" rows={3} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800" />
+            <button type="submit" className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-500">Initialize Campus Chat</button>
+          </form>
         </div>
       )}
     </div>

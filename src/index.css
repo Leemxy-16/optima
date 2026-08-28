@@ -19,6 +19,14 @@
   }
 }
 
+.scrollbar-none {
+  scrollbar-width: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
 /* Custom video player: the centre-screen play/pause burst.
    Kept in CSS rather than a JS animation so it costs nothing on the main
    thread, and so prefers-reduced-motion can switch it off wholesale. */

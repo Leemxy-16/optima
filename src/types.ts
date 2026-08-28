@@ -1,5 +1,6 @@
 export type NavigationTab = 
   | 'academic_hub'
+  | 'academic_repository'
   | 'academic_reels'
   | 'university_network'
   | 'study_chat'
