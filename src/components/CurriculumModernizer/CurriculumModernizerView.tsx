@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { ModernizationPlan, AccessibilitySettings } from '../../types';
 import { INITIAL_MODERNIZATION_PLANS } from '../../data/initialData';
+import { apiFetch } from '../../lib/api';
 
 interface CurriculumModernizerViewProps {
   accessibility: AccessibilitySettings;
@@ -41,7 +42,7 @@ export const CurriculumModernizerView: React.FC<CurriculumModernizerViewProps> =
     setIsGenerating(true);
     setGenerationError('');
     try {
-      const res = await fetch('/api/ai/curriculum-modernize', {
+      const res = await apiFetch('/api/ai/curriculum-modernize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

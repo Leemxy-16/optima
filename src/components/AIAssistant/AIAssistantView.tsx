@@ -10,6 +10,7 @@ import {
   Layers
 } from 'lucide-react';
 import { AIAssistantMessage, AccessibilitySettings } from '../../types';
+import { apiFetch } from '../../lib/api';
 
 interface AIAssistantViewProps {
   accessibility: AccessibilitySettings;
@@ -88,7 +89,7 @@ def is_cauchy_approximated(seq_fn, epsilon=1e-5, N=1000):
     setIsLoading(true);
 
     try {
-      const response = await fetch('/api/ai/study-assistant', {
+      const response = await apiFetch('/api/ai/study-assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -1,14 +1,101 @@
 import express from 'express';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
 import { createServer as createViteServer } from 'vite';
+import { initializeApp, getApps } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 
 dotenv.config();
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+/* ---------------------------------------------------------------------- */
+/* Auth, CORS, rate limiting, security headers                             */
+/*                                                                         */
+/* AI endpoints cost real money once GEMINI_API_KEY is set, so they are    */
+/* authenticated by default: the frontend attaches the signed-in user's   */
+/* Firebase ID token (src/lib/api.ts) and we verify it here with           */
+/* firebase-admin. Verification needs only the Firebase project id, not a  */
+/* service-account key. The ONLY way to allow unauthenticated AI calls is  */
+/* REQUIRE_AUTH=false, meant for local development — never set it on a     */
+/* deployed host.                                                          */
+/* ---------------------------------------------------------------------- */
+
+const REQUIRE_AUTH = process.env.REQUIRE_AUTH !== 'false';
+const FIREBASE_PROJECT_ID =
+  process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID || '';
+
+function firebaseAdminAuth() {
+  if (!FIREBASE_PROJECT_ID) return null;
+  if (!getApps().length) initializeApp({ projectId: FIREBASE_PROJECT_ID });
+  return getAuth();
+}
+
+type AuthedRequest = express.Request & { uid?: string };
+
+async function requireAuth(
+  req: AuthedRequest,
+  res: express.Response,
+  next: express.NextFunction
+) {
+  if (!REQUIRE_AUTH) return next();
+  const header = req.headers.authorization ?? '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+  if (!token) {
+    return res.status(401).json({ success: false, error: 'Sign in required for AI features.' });
+  }
+  const adminAuth = firebaseAdminAuth();
+  if (!adminAuth) {
+    return res.status(503).json({
+      success: false,
+      error: 'Server auth is not configured (FIREBASE_PROJECT_ID missing).',
+    });
+  }
+  try {
+    const decoded = await adminAuth.verifyIdToken(token);
+    req.uid = decoded.uid;
+    return next();
+  } catch {
+    return res.status(401).json({ success: false, error: 'Invalid or expired sign-in token.' });
+  }
+}
+
+/** Simple in-memory limiter: 30 AI requests per 10 minutes per user/IP. */
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+function aiRateLimit(req: AuthedRequest, res: express.Response, next: express.NextFunction) {
+  const key = req.uid ?? req.ip ?? 'unknown';
+  const now = Date.now();
+  const bucket = rateBuckets.get(key);
+  if (!bucket || bucket.resetAt < now) {
+    rateBuckets.set(key, { count: 1, resetAt: now + 10 * 60 * 1000 });
+    return next();
+  }
+  bucket.count += 1;
+  if (bucket.count > 30) {
+    return res.status(429).json({ success: false, error: 'Too many AI requests. Try again in a few minutes.' });
+  }
+  return next();
+}
+
+const CORS_ORIGINS = (process.env.CORS_ORIGIN ?? '')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+function securityAndCors(req: express.Request, res: express.Response, next: express.NextFunction) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  const origin = req.headers.origin;
+  if (origin && CORS_ORIGINS.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  }
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  return next();
+}
 
 function getGeminiClient(): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -108,8 +195,10 @@ function cleanJsonParse(text: string): any {
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
 
+  app.set('trust proxy', 1);
+  app.use(securityAndCors);
   app.use(express.json({ limit: '20mb' }));
   app.use(express.urlencoded({ extended: true, limit: '20mb' }));
 
@@ -120,8 +209,12 @@ async function startServer() {
       service: 'Optima Academic Hub API',
       timestamp: new Date().toISOString(),
       hasGeminiKey: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY'),
+      authRequired: REQUIRE_AUTH,
+      authMode: REQUIRE_AUTH ? 'firebase-id-token' : 'disabled-local-dev-only',
     });
   });
+
+  app.use('/api/ai', requireAuth, aiRateLimit);
 
   // 1. Dynamic Curriculum Modernization API
   app.post('/api/ai/curriculum-modernize', async (req, res) => {

@@ -8,7 +8,8 @@ export type NavigationTab =
   | 'curriculum_modernizer' 
   | 'ai_assistant' 
   | 'diagram_accessibility'
-  | 'interactive_sandbox';
+  | 'interactive_sandbox'
+  | 'admin';
 
 export type ResourceType = 
   | 'notes' 
@@ -31,8 +32,13 @@ export interface Author {
   primarySkills: string[];
 }
 
+export type UserRole = 'student' | 'admin';
+
 export interface UserProfile {
   uid: string;
+  /** Platform role. Defaults to 'student'; only an existing admin (or the
+   *  Firestore console bootstrap) may grant 'admin'. See firestore.rules. */
+  role?: UserRole;
   email: string | null;
   phoneNumber?: string | null;
   isPhoneVerified?: boolean;

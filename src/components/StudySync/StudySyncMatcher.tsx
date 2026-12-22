@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { PeerProfile, AccessibilitySettings } from '../../types';
 import { PEER_PROFILES } from '../../data/initialData';
+import { apiFetch } from '../../lib/api';
 
 interface StudySyncMatcherProps {
   accessibility: AccessibilitySettings;
@@ -90,7 +91,7 @@ export const StudySyncMatcher: React.FC<StudySyncMatcherProps> = ({ accessibilit
       const updatedPeers = await Promise.all(
         peers.map(async (peer) => {
           try {
-            const res = await fetch('/api/ai/study-sync-match', {
+            const res = await apiFetch('/api/ai/study-sync-match', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({

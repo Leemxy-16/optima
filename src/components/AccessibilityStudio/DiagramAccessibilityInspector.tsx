@@ -7,6 +7,7 @@ import {
   Image as ImageIcon
 } from 'lucide-react';
 import { AccessibilitySettings } from '../../types';
+import { apiFetch } from '../../lib/api';
 
 interface DiagramAccessibilityInspectorProps {
   accessibility: AccessibilitySettings;
@@ -57,7 +58,7 @@ export const DiagramAccessibilityInspector: React.FC<DiagramAccessibilityInspect
     setIsAnalyzing(true);
     setAnalysisError('');
     try {
-      const res = await fetch('/api/ai/diagram-alt-text', {
+      const res = await apiFetch('/api/ai/diagram-alt-text', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

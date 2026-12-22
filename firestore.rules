@@ -1,27 +1,82 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // User profile document: users can read public profiles and edit their own
-    match /users/{userId} {
-      allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == userId;
-      allow create: if request.auth != null && request.auth.uid == userId;
-    }
-    
-    // Academic resources: anyone can read, authenticated can write/update
-    match /resources/{resourceId} {
-      allow read: if true;
-      allow create: if request.auth != null;
-      allow update: if request.auth != null;
-      allow delete: if request.auth != null && resourceId == request.auth.uid;
+
+    // ---- Helpers -------------------------------------------------------
+    function signedIn() {
+      return request.auth != null;
     }
 
-    // Chat messages: anyone can read academic chats, authenticated can send
+    // Admin is a field on the caller's own profile document. The first
+    // admin is bootstrapped in the Firebase console (role: 'admin' on
+    // users/{uid}); the app itself can never self-promote anyone.
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'student') == 'admin';
+    }
+
+    // Owner id may be stored flat (authorId / ownerId / uid) or nested in
+    // the author object the app writes (author.id).
+    function ownerId(data) {
+      return data.get('authorId',
+               data.get('ownerId',
+                 data.get('uid',
+                   data.get('author', {}).get('id', ''))));
+    }
+
+    function isOwner(data) {
+      return signedIn() && ownerId(data) == request.auth.uid;
+    }
+
+    // ---- User profiles -------------------------------------------------
+    match /users/{userId} {
+      // Public profiles: names/universities are shown across the network.
+      allow read: if true;
+
+      // Create only your own profile, and only as a student.
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.get('role', 'student') == 'student';
+
+      // Update your own profile but never your own role; admins may update
+      // any profile including role and authenticity status.
+      allow update: if isAdmin()
+        || (signedIn()
+            && request.auth.uid == userId
+            && request.resource.data.get('role', 'student')
+               == resource.data.get('role', 'student'));
+
+      allow delete: if isAdmin();
+    }
+
+    // ---- Academic resources --------------------------------------------
+    match /resources/{resourceId} {
+      allow read: if true;
+
+      // Signed-in create; if an owner id is supplied it must be the caller.
+      allow create: if signedIn()
+        && (ownerId(request.resource.data) == ''
+            || ownerId(request.resource.data) == request.auth.uid);
+
+      // Only the owner or an admin may change/remove a resource. This
+      // replaces the old rule that let any signed-in user edit anything.
+      allow update, delete: if isAdmin() || isOwner(resource.data);
+    }
+
+    // ---- Chat messages ---------------------------------------------------
     match /messages/{messageId} {
       allow read: if true;
-      allow create: if request.auth != null;
-      allow update: if request.auth != null;
+
+      // Send only as yourself.
+      allow create: if signedIn()
+        && request.resource.data.get('senderId', request.auth.uid) == request.auth.uid;
+
+      // Edit/delete only your own messages; admins moderate any.
+      allow update, delete: if isAdmin()
+        || (signedIn() && resource.data.get('senderId', '') == request.auth.uid);
     }
+
+    // Everything else is denied by default.
   }
 }

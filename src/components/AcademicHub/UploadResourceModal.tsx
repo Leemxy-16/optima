@@ -25,6 +25,7 @@ import {
 import { AcademicResource, AccessibilitySettings, ResourceType, VerificationResult } from '../../types';
 import { AVAILABLE_COURSES } from '../../data/initialData';
 import { OmnichannelUploader, PickedFile } from '../Upload/OmnichannelUploader';
+import { apiFetch } from '../../lib/api';
 
 interface UploadResourceModalProps {
   isOpen: boolean;
@@ -191,7 +192,7 @@ export const UploadResourceModal: React.FC<UploadResourceModalProps> = ({
 
     setIsVerifying(true);
     try {
-      const response = await fetch('/api/ai/verify-resource', {
+      const response = await apiFetch('/api/ai/verify-resource', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -217,7 +218,7 @@ export const UploadResourceModal: React.FC<UploadResourceModalProps> = ({
     if (!diagramUrl.trim()) return;
     setIsAnalyzingDiagram(true);
     try {
-      const response = await fetch('/api/ai/diagram-alt-text', {
+      const response = await apiFetch('/api/ai/diagram-alt-text', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
