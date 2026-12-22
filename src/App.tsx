@@ -46,6 +46,9 @@ const SimulationPlayground = lazy(async () => ({
 const UniversityNetwork = lazy(async () => ({
   default: (await import('./components/UniversityNetwork/UniversityNetwork')).UniversityNetwork,
 }));
+const AdminDashboard = lazy(async () => ({
+  default: (await import('./components/Admin/AdminDashboard')).AdminDashboard,
+}));
 const StudyChatHub = lazy(async () => ({
   default: (await import('./components/Chat/StudyChatHub')).StudyChatHub,
 }));
@@ -57,7 +60,8 @@ export default function App() {
     isEditProfileOpen, 
     setIsEditProfileOpen,
     isAuthModalOpen,
-    setIsAuthModalOpen 
+    setIsAuthModalOpen,
+    isAdmin
   } = useAuth();
 
   // Navigation & View State
@@ -385,6 +389,17 @@ export default function App() {
               accessibility={accessibility}
               initialQuery={assistantQueryPrompt}
             />
+          )}
+
+          {/* Admin dashboard: admins only. Non-admins who somehow set the tab
+              get nothing; Firestore rules enforce the same boundary. */}
+          {activeTab === 'admin' && isAdmin && (
+            <AdminDashboard accessibility={accessibility} />
+          )}
+          {activeTab === 'admin' && !isAdmin && (
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200" role="alert">
+              Admin access only.
+            </div>
           )}
 
           {/* WCAG 2.2 Diagram Accessibility Studio */}

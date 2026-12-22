@@ -136,6 +136,7 @@ const GUEST_PROFILE: UserProfile = {
   reputationPoints: 0,
   reputationTier: 'Bronze Scholar',
   authenticityStatus: 'unverified',
+  role: 'student',
   matricNumber: '',
   verifiedContributionsCount: 0,
   solvedDoubtsCount: 0,
@@ -177,6 +178,8 @@ interface AuthContextType {
   loading: boolean;
   /** True whenever there is no Firebase user — i.e. Guest Mode is active. */
   isGuest: boolean;
+  /** True only when the signed-in profile has role 'admin' in Firestore. */
+  isAdmin: boolean;
   /** True while a signed-in user's Firestore profile is still being fetched. */
   profileSyncing: boolean;
   signInWithGoogle: () => Promise<void>;
@@ -217,6 +220,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [authPrompt, setAuthPrompt] = useState<AuthPrompt | null>(null);
 
   const isGuest = !user;
+  const isAdmin = Boolean(user) && profile.role === 'admin';
 
   /** Live phone-auth handle between "send OTP" and "confirm OTP". */
   const confirmationRef = useRef<ConfirmationResult | null>(null);
@@ -289,7 +293,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         if (snap.exists()) {
           // Returning account, possibly on a brand-new device.
-          const remote = snap.data() as UserProfile;
+          const remote = { role: 'student' as const, ...(snap.data() as UserProfile) };
           setProfile(remote);
           cacheProfile(currentUser.uid, remote);
         } else {
@@ -335,7 +339,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         userRef,
         (snapshot) => {
           if (snapshot.exists()) {
-            const data = snapshot.data() as UserProfile;
+            const data = { role: 'student' as const, ...(snapshot.data() as UserProfile) };
             setProfile(data);
             cacheProfile(currentUser.uid, data);
           }
@@ -547,7 +551,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   /* Mutations                                                               */
   /* ---------------------------------------------------------------------- */
 
-  const updateProfile = async (updatedFields: Partial<UserProfile>) => {
+  const updateProfile = async (inputFields: Partial<UserProfile>) => {
+    // Role changes are admin-only. Firestore rules enforce this too; stripping
+    // here stops a student client even attempting self-promotion.
+    const updatedFields = { ...inputFields };
+    if (updatedFields.role !== undefined && profile.role !== 'admin') {
+      delete updatedFields.role;
+    }
     const tierInfo = getReputationTier(updatedFields.reputationPoints ?? profile.reputationPoints);
     const newProfile: UserProfile = {
       ...profile,
@@ -619,6 +629,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         profile,
         loading,
         isGuest,
+        isAdmin,
         profileSyncing,
         signInWithGoogle,
         signInWithPhone,

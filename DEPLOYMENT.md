@@ -1,0 +1,110 @@
+# Optima Deployment — real admin, real AI backend
+
+Optima is one Docker service: Express serves the built React frontend from
+`dist/` and the AI API under `/api/ai/*`. Firebase provides Auth + Firestore.
+The Gemini key lives **only** on the server.
+
+## 1. Create the Gemini API key (only you can do this)
+
+1. Open Google AI Studio: https://aistudio.google.com/apikey
+2. Sign in with your Google account and click **Create API key**.
+3. Copy the key straight into your host's environment settings (step 3).
+   **Never paste it in chat, never commit it, never put it in frontend code
+   or in any `VITE_` variable** — `VITE_` values are shipped to every browser.
+
+## 2. Prepare environment values
+
+From Firebase console > Project settings > General > Your apps (web app),
+collect the `VITE_FIREBASE_*` values (see `.env.example`). These identify
+the project; they are public by design. Security comes from
+`firestore.rules` and API-key HTTP-referrer restrictions.
+
+Server values:
+
+| Variable | Value |
+|---|---|
+| `GEMINI_API_KEY` | Key from step 1 (secret, server only) |
+| `FIREBASE_PROJECT_ID` | Same project id as `VITE_FIREBASE_PROJECT_ID` |
+| `CORS_ORIGIN` | Empty for same-origin Docker/Render; or your frontend origin(s), comma-separated |
+| `PORT` | Set by the host (Render does it); locally `3000` |
+| `REQUIRE_AUTH` | Leave unset/`true`. `false` is local-dev only — never deploy it |
+
+## 3. Deploy (Render example; any Docker host works)
+
+1. Push this project to a GitHub repo (`.env` is git-ignored — check it is
+   not in the repo before pushing).
+2. Render dashboard > **New > Blueprint** > connect the repo. `render.yaml`
+   creates the `optima` Docker web service.
+3. Fill every environment variable Render asks for (`sync: false` ones):
+   all `VITE_FIREBASE_*`, `GEMINI_API_KEY`, `FIREBASE_PROJECT_ID`,
+   `CORS_ORIGIN` (can stay empty).
+4. Deploy. Render builds the Dockerfile: `VITE_*` are inlined at build time,
+   `GEMINI_API_KEY` is read at runtime only.
+5. Add your Render URL to Firebase console > Authentication > Settings >
+   Authorized domains, or Google sign-in will be blocked.
+
+Plain Docker alternative:
+
+```bash
+docker build -t optima \
+  --build-arg VITE_FIREBASE_API_KEY=... \
+  --build-arg VITE_FIREBASE_AUTH_DOMAIN=... \
+  --build-arg VITE_FIREBASE_PROJECT_ID=... \
+  --build-arg VITE_FIREBASE_APP_ID=... .
+docker run -p 3000:3000 \
+  -e GEMINI_API_KEY=... -e FIREBASE_PROJECT_ID=... optima
+```
+
+Firebase Hosting note: `firebase.json` can host the static `dist/` and the
+Firestore rules, but Hosting alone cannot run the Express AI backend. Either
+use the Docker service for everything (recommended), or host the frontend on
+Firebase Hosting and the Docker service separately, setting `CORS_ORIGIN` to
+the Hosting origin and pointing `/api` calls at the backend origin.
+
+## 4. Deploy the Firestore rules
+
+Either:
+
+- Firebase console > Firestore Database > **Rules** tab > paste the contents
+  of `firestore.rules` > **Publish**, or
+- CLI: `firebase deploy --only firestore:rules` (needs `firebase login`).
+
+Until these rules are published, the old open rules still apply.
+
+## 5. Bootstrap yourself as the first admin (only you can do this)
+
+Nobody can self-promote in the app — that is deliberate.
+
+1. Open the deployed Optima and sign in once with your account. This creates
+   your `users/{uid}` profile document with `role: "student"`.
+2. Firebase console > Firestore Database > Data > `users` > your document.
+3. Edit the `role` field to `admin` (add the field if it is missing).
+4. Reload Optima. The **Admin** tab now appears in the navigation — only
+   for admins. From there you can verify students, grant/remove admin, and
+   delete resources/messages. Firestore rules enforce the same boundary
+   server-side.
+
+## 6. Verify checklist
+
+- [ ] `GET /api/health` returns `status: "ok"`, `hasGeminiKey: true`,
+      `authRequired: true`.
+- [ ] Signed out, an AI action fails with a sign-in error (backend returns
+      401 without a Firebase ID token).
+- [ ] Signed in as a student: no Admin tab; AI answers work and responses
+      show `isAiGenerated: true` (real Gemini, not fallback).
+- [ ] Signed in as admin: Admin tab visible; users list loads; changing a
+      status/role asks for confirmation and persists after reload.
+- [ ] A second student account cannot edit another student's profile or
+      resource (rules deny it).
+- [ ] Google sign-in works on the deployed domain (authorized domain added).
+
+## Local development
+
+```bash
+cp .env.example .env   # fill in Firebase web config; GEMINI_API_KEY optional
+npm ci
+npm run dev            # AI calls need sign-in; or REQUIRE_AUTH=false npm run dev
+```
+
+Without `GEMINI_API_KEY`, AI endpoints return their built-in fallback
+answers (`isAiGenerated: false`) — useful offline, not real AI.

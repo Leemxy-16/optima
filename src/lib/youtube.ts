@@ -146,11 +146,22 @@ export function extractStartSeconds(input?: string | null): number {
   return (parseInt(h ?? '0', 10) * 3600) + (parseInt(m ?? '0', 10) * 60) + parseInt(s ?? '0', 10);
 }
 
-/** Poster image for a video id, without needing the Data API. */
+/**
+ * Poster image for a video, without needing the Data API.
+ *
+ * Accepts a bare video id or any YouTube URL form extractYouTubeId handles
+ * (watch, embed, shorts, youtu.be). Callers such as EduReels store full
+ * videoUrl values, so passing those straight into the ytimg path produced
+ * malformed URLs like i.ytimg.com/vi/https://www.youtube.com/watch?v=.../.
+ * Returns an empty string when no id can be extracted, rather than a
+ * guaranteed-broken thumbnail URL.
+ */
 export function youTubeThumbnail(
-  videoId: string,
+  videoIdOrUrl: string,
   quality: 'default' | 'medium' | 'high' | 'max' = 'high'
 ): string {
+  const videoId = extractYouTubeId(videoIdOrUrl);
+  if (!videoId) return '';
   const file =
     quality === 'max' ? 'maxresdefault' : quality === 'high' ? 'hqdefault' : quality === 'medium' ? 'mqdefault' : 'default';
   return `https://i.ytimg.com/vi/${videoId}/${file}.jpg`;

@@ -20,7 +20,8 @@ import {
   Wifi,
   Sun,
   Moon,
-  Monitor
+  Monitor,
+  ShieldCheck
 } from 'lucide-react';
 import { AccessibilitySettings, NavigationTab } from '../types';
 import { useAuth, getReputationTier } from '../lib/AuthContext';
@@ -54,7 +55,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const triggerUpload = onOpenUpload || onOpenUploadModal || (() => {});
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const { profile, setIsProfileDrawerOpen } = useAuth();
+  const { profile, setIsProfileDrawerOpen, isAdmin } = useAuth();
   const tier = getReputationTier(profile.reputationPoints ?? 0);
   const { mode: themeMode, resolvedTheme, cycleMode } = useTheme();
 
@@ -95,6 +96,8 @@ export const Navbar: React.FC<NavbarProps> = ({
     { id: 'curriculum_modernizer', label: 'Curriculum AI', icon: Cpu },
     { id: 'ai_assistant', label: 'Theory Tutor', icon: Bot },
     { id: 'diagram_accessibility', label: 'Diagram Accessibility', icon: Eye },
+    // Admin entry exists only for admins; non-admins never see it.
+    ...(isAdmin ? [{ id: 'admin' as NavigationTab, label: 'Admin', icon: ShieldCheck }] : []),
   ];
 
   return (
