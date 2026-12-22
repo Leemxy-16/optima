@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   FileText, Video, Image as ImageIcon, Play, Download, Eye,
-  Send, Sparkles, RefreshCw,
+  Send, Sparkles, RefreshCw, Pencil, Trash2,
 } from 'lucide-react';
 import { AccessibilitySettings, AcademicResource } from '../../types';
-import { fetchFeedPage, formatBytes } from '../../lib/social';
+import { canEditPost, deleteResource, fetchFeedPage, formatBytes } from '../../lib/social';
+import { useAuth } from '../../lib/AuthContext';
+import { EditPostModal } from './EditPostModal';
 import { FollowButton } from '../Profile/FollowButton';
 import { RoleBadge } from '../Profile/RoleBadge';
 import { CommentSection } from './CommentSection';
@@ -29,6 +31,8 @@ export const SocialFeed: React.FC<SocialFeedProps> = ({ accessibility, onOpenUpl
   const [error, setError] = useState('');
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [shownImages, setShownImages] = useState<Record<string, boolean>>({});
+  const { profile } = useAuth();
+  const [editingPost, setEditingPost] = useState<AcademicResource | null>(null);
 
   const load = useCallback(async (reset: boolean, from?: DocumentSnapshot | null) => {
     setLoading(true);
@@ -150,11 +154,39 @@ export const SocialFeed: React.FC<SocialFeedProps> = ({ accessibility, onOpenUpl
                   </p>
                   <FollowButton authorId={authorId} authorName={post.author?.name} />
                 </div>
-                {badge(post)}
+                <div className="flex shrink-0 flex-col items-end gap-1.5">
+                  {badge(post)}
+                  {canEditPost(profile, post) && (
+                    <span className="flex items-center gap-2">
+                      <button type="button" onClick={() => setEditingPost(post)}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 hover:underline dark:text-indigo-300">
+                        <Pencil className="h-3 w-3" /> Edit
+                      </button>
+                      <button type="button"
+                        onClick={async () => {
+                          if (!window.confirm('Delete this post permanently?')) return;
+                          try {
+                            await deleteResource(profile, post);
+                            setPosts((prev) => prev.filter((x) => x.id !== post.id));
+                          } catch {
+                            setError('Could not delete that post. You may not have permission.');
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-red-600 hover:underline">
+                        <Trash2 className="h-3 w-3" /> Delete
+                      </button>
+                    </span>
+                  )}
+                </div>
               </div>
 
               <div className="px-4 pb-3">
                 <h3 className="text-base font-bold leading-snug">{post.title}</h3>
+                {post.editedAtMs && (
+                  <p className="mt-0.5 text-[11px] text-slate-400">
+                    Edited {new Date(post.editedAtMs).toLocaleDateString()}
+                  </p>
+                )}
                 {post.summary && (
                   <p className="mt-1 text-sm leading-6 text-slate-700 dark:text-slate-200">{post.summary}</p>
                 )}
@@ -211,6 +243,12 @@ export const SocialFeed: React.FC<SocialFeedProps> = ({ accessibility, onOpenUpl
           );
         })}
       </div>
+
+      <EditPostModal
+        post={editingPost}
+        onClose={() => setEditingPost(null)}
+        onSaved={(updated) => setPosts((prev) => prev.map((x) => x.id === updated.id ? updated : x))}
+      />
 
       {loading && <p className="py-4 text-center text-sm text-slate-500" role="status">Loading posts…</p>}
       {!loading && hasMore && (

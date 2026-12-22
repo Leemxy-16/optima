@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   X, 
   User, 
@@ -82,8 +82,37 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   const [skills, setSkills] = useState<string[]>(profile.primarySkills || []);
   const [newSkillInput, setNewSkillInput] = useState('');
   const [avatarUrl, setAvatarUrl] = useState(profile.avatar || '');
+  const [interestedTopics, setInterestedTopics] = useState((profile.interestedTopics || []).join(', '));
+  const [contactEmail, setContactEmail] = useState(profile.contactEmail || '');
+  const [githubOrPortfolio, setGithubOrPortfolio] = useState(profile.githubOrPortfolio || '');
+  const [matricNumber, setMatricNumber] = useState(profile.matricNumber || '');
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+
+  // Refresh the form from the live profile every time it opens, so a name
+  // edited elsewhere (or a profile that loaded after first render) is
+  // never overwritten by stale values.
+  useEffect(() => {
+    if (!isOpen) return;
+    setName(profile.name);
+    setUniversity(profile.university);
+    setCustomUniversity('');
+    setCollegeOrFaculty(profile.collegeOrFaculty || '');
+    setDepartment(profile.department || '');
+    setMajor(profile.major || '');
+    setAcademicYear(profile.academicYear || 'Junior (Year 3)');
+    setBio(profile.bio || '');
+    setSkills(profile.primarySkills || []);
+    setAvatarUrl(profile.avatar || '');
+    setInterestedTopics((profile.interestedTopics || []).join(', '));
+    setContactEmail(profile.contactEmail || '');
+    setGithubOrPortfolio(profile.githubOrPortfolio || '');
+    setMatricNumber(profile.matricNumber || '');
+    setSaveError('');
+    setSavedSuccess(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -101,24 +130,49 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSaveError('');
+    const cleanName = name.trim();
+    if (cleanName.length < 2 || cleanName.length > 80) {
+      setSaveError('Your name must be between 2 and 80 characters.');
+      return;
+    }
+    if (bio.trim().length > 500) {
+      setSaveError('Your bio is limited to 500 characters.');
+      return;
+    }
+    if (contactEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim())) {
+      setSaveError('That contact email does not look complete.');
+      return;
+    }
+    if (avatarUrl.trim() && !/^https:\/\//.test(avatarUrl.trim())) {
+      setSaveError('Photo link must start with https://');
+      return;
+    }
     setIsSaving(true);
-    
-    const finalUniversity = university === 'Other / Local College' && customUniversity.trim() 
-      ? customUniversity.trim() 
+    const finalUniversity = university === 'Other / Local College' && customUniversity.trim()
+      ? customUniversity.trim()
       : university;
-
-    await updateProfile({
-      name: name.trim() || 'Opitam Scholar',
-      university: finalUniversity.trim() || 'Global University',
-      collegeOrFaculty: collegeOrFaculty.trim(),
-      department: department.trim() || 'Computer Science',
-      major: major.trim() || 'Academic Studies',
-      academicYear,
-      bio: bio.trim(),
-      primarySkills: skills,
-      avatar: avatarUrl.trim() || profile.avatar
-    });
-
+    try {
+      await updateProfile({
+        name: cleanName,
+        university: finalUniversity.trim() || 'Global University',
+        collegeOrFaculty: collegeOrFaculty.trim().slice(0, 120),
+        department: department.trim().slice(0, 120) || 'Computer Science',
+        major: major.trim().slice(0, 120) || 'Academic Studies',
+        academicYear,
+        bio: bio.trim(),
+        primarySkills: skills.slice(0, 20),
+        interestedTopics: interestedTopics.split(',').map((t) => t.trim()).filter(Boolean).slice(0, 20),
+        contactEmail: contactEmail.trim(),
+        githubOrPortfolio: githubOrPortfolio.trim().slice(0, 200),
+        matricNumber: matricNumber.trim().slice(0, 60),
+        avatar: avatarUrl.trim() || profile.avatar
+      });
+    } catch (err) {
+      setIsSaving(false);
+      setSaveError(err instanceof Error ? err.message : 'Your changes could not be saved.');
+      return;
+    }
     setIsSaving(false);
     setSavedSuccess(true);
     setTimeout(() => {
@@ -443,6 +497,56 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               ))}
             </div>
           </div>
+
+          {/* Department, topics and contact details */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">Department</label>
+              <input id="profile-department-input" type="text" value={department} maxLength={120}
+                onChange={(e) => setDepartment(e.target.value)} placeholder="e.g. Computer Science"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">Matric number</label>
+              <input id="profile-matric-input" type="text" value={matricNumber} maxLength={60}
+                onChange={(e) => setMatricNumber(e.target.value)} placeholder="e.g. U22/CS/1001"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">Interested topics (comma separated)</label>
+              <input id="profile-topics-input" type="text" value={interestedTopics}
+                onChange={(e) => setInterestedTopics(e.target.value)} placeholder="e.g. Algorithms, Databases, AI"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">Contact email (public)</label>
+              <input id="profile-contact-email-input" type="email" value={contactEmail}
+                onChange={(e) => setContactEmail(e.target.value)} placeholder="you@example.com"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">GitHub / portfolio link</label>
+              <input id="profile-github-input" type="text" value={githubOrPortfolio} maxLength={200}
+                onChange={(e) => setGithubOrPortfolio(e.target.value)} placeholder="github.com/yourname"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">Profile photo link (https)</label>
+              <input id="profile-avatar-input" type="url" value={avatarUrl}
+                onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://…"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500" />
+              <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                Sign-in email{profile.email ? ` (${profile.email})` : ''} and Optima ID
+                {profile.optimaId ? ` (${profile.optimaId})` : ''} cannot be changed here.
+              </p>
+            </div>
+          </div>
+
+          {saveError && (
+            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 dark:bg-red-950/50 dark:text-red-300">
+              {saveError}
+            </p>
+          )}
 
           {/* Footer Actions */}
           <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">

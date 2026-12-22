@@ -162,3 +162,20 @@ create by hand; the app creates them:
 Verify after publishing rules: a student cannot set their own role or
 Optima ID, an admin cannot promote anyone, a super admin can, and a
 suspended account's comment/post is denied.
+
+
+## Editing profile, posts and comments (added 22 Dec 2026)
+
+Re-publish `firestore.rules` after deploying this version. Students can
+edit their own name and registration details (university, faculty,
+department, major, academic year, bio, skills, topics, contact email,
+portfolio, matric number, photo link), edit their own post title/text/
+department/course/category, and edit their own comments; edited posts
+and comments show an "Edited" date. Protected and not self-editable:
+sign-in email/phone, Optima ID, role, suspension, reputation points,
+authenticity verdict and counters. Attached files cannot be replaced
+yet — delete and re-post to change a file. A name change refreshes the
+author name on the student's 50 most recent posts and 50 most recent
+comments (collection-group query on comments.authorId; if Firestore
+asks for a collection-group index exemption, allow it). Older items
+keep the name they were posted under.

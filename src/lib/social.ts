@@ -8,8 +8,9 @@
  * nobody can forge a follower count.
  */
 import {
-  db, storage, collection, addDoc, doc, setDoc, deleteDoc, getDoc,
+  db, storage, collection, addDoc, doc, setDoc, updateDoc, deleteDoc, getDoc,
   getDocs, query, where, orderBy, limit, startAfter, getCountFromServer,
+  writeBatch, collectionGroup,
   storageRef, uploadBytesResumable, getDownloadURL, type DocumentSnapshot,
 } from './firebase';
 import type { AcademicResource, PostComment, UserProfile } from '../types';
@@ -302,4 +303,150 @@ export async function deleteComment(
   commentId: string,
 ): Promise<void> {
   await deleteDoc(doc(db, 'resources', resourceId, 'comments', commentId));
+}
+
+/* ------------------------- Editing posts/comments ------------------------ */
+/* Authors may edit their own post text/details and their own comments.
+ * Attachments are NOT replaced here: swapping a file safely needs the old
+ * Storage object deleted and the new one validated, so for now an author
+ * edits the words around the file, or deletes the post and re-posts.
+ * firestore.rules enforce the same boundaries server-side: authorship,
+ * Optima ID, role, timestamps of creation, file fields and counts are
+ * immutable; suspended accounts cannot edit. */
+
+export interface PostEditInput {
+  title: string;
+  summary: string;
+  department: string;
+  courseCode: string;
+  courseTitle: string;
+  resourceType: AcademicResource['resourceType'];
+}
+
+export const MAX_POST_TITLE_CHARS = 200;
+export const MAX_POST_SUMMARY_CHARS = 5000;
+
+export function canEditPost(profile: UserProfile, post: AcademicResource): boolean {
+  if (!profile.uid || profile.uid === 'guest') return false;
+  if (profile.accountStatus === 'suspended') return false;
+  const authorId = post.authorId || post.author?.id;
+  return authorId === profile.uid
+    || profile.role === 'admin'
+    || profile.role === 'super_admin';
+}
+
+export async function updateResource(
+  profile: UserProfile,
+  post: AcademicResource,
+  input: PostEditInput,
+): Promise<AcademicResource> {
+  if (!canEditPost(profile, post)) {
+    throw new Error('You can only edit your own post, and suspended accounts cannot edit.');
+  }
+  const title = input.title.trim();
+  const summary = input.summary.trim();
+  if (!title) throw new Error('Give your post a title.');
+  if (title.length > MAX_POST_TITLE_CHARS) {
+    throw new Error(`Titles are limited to ${MAX_POST_TITLE_CHARS} characters.`);
+  }
+  if (summary.length > MAX_POST_SUMMARY_CHARS) {
+    throw new Error(`Post text is limited to ${MAX_POST_SUMMARY_CHARS} characters.`);
+  }
+  const department = input.department.trim().slice(0, 120);
+  const courseCode = (input.courseCode.trim() || 'GENERAL').slice(0, 40);
+  const courseTitle = (input.courseTitle.trim() || title).slice(0, 200);
+  // A video post stays a video lecture; other posts may change category.
+  const resourceType = post.mediaKind === 'video' ? 'video_lecture' : input.resourceType;
+  const editedAtMs = Date.now();
+  const changes = {
+    title,
+    summary,
+    content: summary,
+    department,
+    courseCode,
+    courseTitle,
+    resourceType,
+    tags: [department, courseCode].filter(Boolean),
+    editedAtMs,
+    editedById: profile.uid,
+  };
+  await updateDoc(doc(db, 'resources', post.id), changes);
+  return { ...post, ...changes };
+}
+
+export async function deleteResource(
+  profile: UserProfile,
+  post: AcademicResource,
+): Promise<void> {
+  if (!canEditPost(profile, post)) {
+    throw new Error('You can only delete your own post.');
+  }
+  await deleteDoc(doc(db, 'resources', post.id));
+}
+
+export async function editComment(
+  profile: UserProfile,
+  resourceId: string,
+  comment: PostComment,
+  content: string,
+): Promise<PostComment> {
+  const text = content.trim();
+  if (comment.authorId !== profile.uid) {
+    throw new Error('You can only edit your own comment.');
+  }
+  if (profile.accountStatus === 'suspended') {
+    throw new Error('Your account is suspended, so you cannot edit comments.');
+  }
+  if (!text) throw new Error('Write something first.');
+  if (text.length > MAX_COMMENT_CHARS) {
+    throw new Error(`Comments are limited to ${MAX_COMMENT_CHARS} characters.`);
+  }
+  const editedAtMs = Date.now();
+  await updateDoc(doc(db, 'resources', resourceId, 'comments', comment.id), {
+    content: text,
+    editedAtMs,
+  });
+  return { ...comment, content: text, editedAtMs };
+}
+
+/**
+ * When a student edits their name (or university/avatar), refresh the
+ * author snapshot on their recent posts and comments so old material does
+ * not keep showing the old name. Bounded for low data: at most 50 posts
+ * and 50 comments, one batch write. Older items keep the name they were
+ * posted under; the profile always shows the current name.
+ */
+export async function propagateAuthorSnapshot(profile: UserProfile): Promise<void> {
+  if (!profile.uid || profile.uid === 'guest') return;
+  const [posts, comments] = await Promise.all([
+    getDocs(query(
+      collection(db, 'resources'),
+      where('authorId', '==', profile.uid),
+      limit(50),
+    )),
+    getDocs(query(
+      collectionGroup(db, 'comments'),
+      where('authorId', '==', profile.uid),
+      limit(50),
+    )),
+  ]);
+  if (posts.empty && comments.empty) return;
+  const batch = writeBatch(db);
+  posts.forEach((d) => {
+    const data = d.data() as AcademicResource;
+    batch.update(d.ref, {
+      author: {
+        ...data.author,
+        name: profile.name,
+        avatar: profile.avatar,
+        university: profile.university || '',
+        major: profile.major || profile.department || '',
+        year: profile.academicYear || '',
+      },
+    });
+  });
+  comments.forEach((d) => {
+    batch.update(d.ref, { authorName: profile.name });
+  });
+  await batch.commit();
 }

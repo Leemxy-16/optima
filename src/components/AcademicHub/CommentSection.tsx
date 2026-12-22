@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { MessageSquare, Send, Trash2 } from 'lucide-react';
+import { MessageSquare, Pencil, Send, Trash2 } from 'lucide-react';
 import type { AcademicResource, PostComment } from '../../types';
 import { useAuth } from '../../lib/AuthContext';
 import {
-  MAX_COMMENT_CHARS, addComment, commentCount, deleteComment, fetchCommentPage,
+  MAX_COMMENT_CHARS, addComment, commentCount, deleteComment, editComment, fetchCommentPage,
 } from '../../lib/social';
 import { RoleBadge } from '../Profile/RoleBadge';
 import type { DocumentSnapshot } from '../../lib/firebase';
@@ -27,6 +27,8 @@ export const CommentSection: React.FC<{ post: AcademicResource }> = ({ post }) =
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState('');
 
   const postOwnerId = post.authorId || post.author?.id;
   const suspended = profile.accountStatus === 'suspended';
@@ -91,6 +93,20 @@ export const CommentSection: React.FC<{ post: AcademicResource }> = ({ post }) =
     }
   };
 
+  const saveEdit = async (comment: PostComment) => {
+    setBusy(true);
+    setError('');
+    try {
+      const updated = await editComment(profile, post.id, comment, editDraft);
+      setComments((prev) => prev.map((c) => c.id === updated.id ? updated : c));
+      setEditingId(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save your comment.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const canDelete = (c: PostComment) =>
     !isGuest && (c.authorId === profile.uid || postOwnerId === profile.uid || isAdmin);
 
@@ -135,6 +151,17 @@ export const CommentSection: React.FC<{ post: AcademicResource }> = ({ post }) =
                   <span className="text-[10px] text-slate-400">
                     {new Date(c.createdAtMs).toLocaleDateString()}
                   </span>
+                  {!isGuest && c.authorId === profile.uid && !suspended && editingId !== c.id && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => { setEditingId(c.id); setEditDraft(c.content); }}
+                      aria-label="Edit comment"
+                      className="ml-auto inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 hover:underline disabled:opacity-50 dark:text-indigo-300"
+                    >
+                      <Pencil className="h-3 w-3" /> Edit
+                    </button>
+                  )}
                   {canDelete(c) && (
                     <button
                       type="button"
@@ -147,7 +174,39 @@ export const CommentSection: React.FC<{ post: AcademicResource }> = ({ post }) =
                     </button>
                   )}
                 </p>
-                <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-6">{c.content}</p>
+                {editingId === c.id ? (
+                  <div className="mt-2">
+                    <label className="sr-only" htmlFor={`edit-comment-${c.id}`}>Edit your comment</label>
+                    <textarea
+                      id={`edit-comment-${c.id}`}
+                      value={editDraft}
+                      onChange={(e) => setEditDraft(e.target.value.slice(0, MAX_COMMENT_CHARS))}
+                      rows={2}
+                      className="w-full rounded-xl border border-slate-300 bg-transparent px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none dark:border-slate-700"
+                    />
+                    <div className="mt-1.5 flex items-center justify-end gap-2">
+                      <span className="mr-auto text-[10px] text-slate-400">{editDraft.length}/{MAX_COMMENT_CHARS}</span>
+                      <button type="button" disabled={busy} onClick={() => setEditingId(null)}
+                        className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold dark:border-slate-600">
+                        Cancel
+                      </button>
+                      <button type="button" disabled={busy || !editDraft.trim()}
+                        onClick={() => void saveEdit(c)}
+                        className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">
+                        Save
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-6">
+                    {c.content}
+                    {c.editedAtMs && (
+                      <span className="ml-2 text-[10px] text-slate-400">
+                        (edited {new Date(c.editedAtMs).toLocaleDateString()})
+                      </span>
+                    )}
+                  </p>
+                )}
               </li>
             ))}
           </ul>
