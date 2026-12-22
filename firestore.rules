@@ -86,7 +86,49 @@ service cloud.firestore {
         && request.resource.data.get('followerCount', 0)
                == resource.data.get('followerCount', 0)
         && request.resource.data.get('followingCount', 0)
-               == resource.data.get('followingCount', 0);
+               == resource.data.get('followingCount', 0)
+        && request.resource.data.get('uid', '') == resource.data.get('uid', '')
+        && request.resource.data.get('email', '') == resource.data.get('email', '')
+        && request.resource.data.get('phoneNumber', '')
+               == resource.data.get('phoneNumber', '')
+        && request.resource.data.get('isPhoneVerified', false)
+               == resource.data.get('isPhoneVerified', false)
+        && request.resource.data.get('createdAt', '')
+               == resource.data.get('createdAt', '')
+        && request.resource.data.get('reputationPoints', 0)
+               == resource.data.get('reputationPoints', 0)
+        && request.resource.data.get('reputationTier', '')
+               == resource.data.get('reputationTier', '')
+        && request.resource.data.get('authenticityStatus', 'unverified')
+               == resource.data.get('authenticityStatus', 'unverified')
+        && request.resource.data.get('authenticityVerificationDate', '')
+               == resource.data.get('authenticityVerificationDate', '')
+        && request.resource.data.get('authenticityAiConfidenceScore', 0)
+               == resource.data.get('authenticityAiConfidenceScore', 0)
+        && request.resource.data.get('studentIdDocumentUrl', '')
+               == resource.data.get('studentIdDocumentUrl', '')
+        && request.resource.data.get('verifiedContributionsCount', 0)
+               == resource.data.get('verifiedContributionsCount', 0)
+        && request.resource.data.get('solvedDoubtsCount', 0)
+               == resource.data.get('solvedDoubtsCount', 0)
+        && request.resource.data.get('studyStreakDays', 0)
+               == resource.data.get('studyStreakDays', 0);
+    }
+
+    // Editable profile text stays sane lengths; name is required.
+    function validProfileText() {
+      return request.resource.data.get('name', '').size() >= 2
+        && request.resource.data.get('name', '').size() <= 80
+        && request.resource.data.get('bio', '').size() <= 500
+        && request.resource.data.get('university', '').size() <= 200
+        && request.resource.data.get('department', '').size() <= 120
+        && request.resource.data.get('major', '').size() <= 120
+        && request.resource.data.get('collegeOrFaculty', '').size() <= 120
+        && request.resource.data.get('academicYear', '').size() <= 60
+        && request.resource.data.get('matricNumber', '').size() <= 60
+        && request.resource.data.get('contactEmail', '').size() <= 120
+        && request.resource.data.get('githubOrPortfolio', '').size() <= 200
+        && request.resource.data.get('avatar', '').size() <= 1000;
     }
 
     // ---- Unique Optima ID registry -------------------------------------
@@ -148,6 +190,7 @@ service cloud.firestore {
         // in the same transaction must name the caller.
         || (signedIn()
           && request.auth.uid == userId
+          && validProfileText()
           && request.resource.data.get('role', 'student')
                == resource.data.get('role', 'student')
           && request.resource.data.get('accountStatus', 'active')
@@ -156,6 +199,32 @@ service cloud.firestore {
                == resource.data.get('followerCount', 0)
           && request.resource.data.get('followingCount', 0)
                == resource.data.get('followingCount', 0)
+          && request.resource.data.get('uid', '') == resource.data.get('uid', '')
+          && request.resource.data.get('email', '') == resource.data.get('email', '')
+          && request.resource.data.get('phoneNumber', '')
+               == resource.data.get('phoneNumber', '')
+          && request.resource.data.get('isPhoneVerified', false)
+               == resource.data.get('isPhoneVerified', false)
+          && request.resource.data.get('createdAt', '')
+               == resource.data.get('createdAt', '')
+          && request.resource.data.get('reputationPoints', 0)
+               == resource.data.get('reputationPoints', 0)
+          && request.resource.data.get('reputationTier', '')
+               == resource.data.get('reputationTier', '')
+          && request.resource.data.get('authenticityStatus', 'unverified')
+               == resource.data.get('authenticityStatus', 'unverified')
+          && request.resource.data.get('authenticityVerificationDate', '')
+               == resource.data.get('authenticityVerificationDate', '')
+          && request.resource.data.get('authenticityAiConfidenceScore', 0)
+               == resource.data.get('authenticityAiConfidenceScore', 0)
+          && request.resource.data.get('studentIdDocumentUrl', '')
+               == resource.data.get('studentIdDocumentUrl', '')
+          && request.resource.data.get('verifiedContributionsCount', 0)
+               == resource.data.get('verifiedContributionsCount', 0)
+          && request.resource.data.get('solvedDoubtsCount', 0)
+               == resource.data.get('solvedDoubtsCount', 0)
+          && request.resource.data.get('studyStreakDays', 0)
+               == resource.data.get('studyStreakDays', 0)
           && (request.resource.data.get('optimaId', '')
                 == resource.data.get('optimaId', '')
               || (resource.data.get('optimaId', '') == ''
@@ -188,11 +257,68 @@ service cloud.firestore {
         && request.resource.data.get('title', '').size() <= 200
         && request.resource.data.get('fileSize', 0) <= 50 * 1024 * 1024;
 
-      // Owner (while active) or admin may change/remove a post. Authorship
-      // can never be reassigned through an update.
+      // Edit a post: the author (while active) or an admin/super admin.
+      // Authorship, Optima ID/role snapshot, creation time, media kind,
+      // file fields, verification and counts can never change in an edit.
+      // The author snapshot name must be the caller's current profile name
+      // when the author edits (this also lets a name change refresh old
+      // posts); an admin editing someone else's post leaves the snapshot
+      // exactly as it was. Suspended authors cannot edit.
       allow update: if (isAdmin() || (isActiveUser() && isOwner(resource.data)))
-        && ownerId(request.resource.data) == ownerId(resource.data);
-      allow delete: if isAdmin() || isOwner(resource.data);
+        && ownerId(request.resource.data) == ownerId(resource.data)
+        && request.resource.data.get('authorId', '')
+             == resource.data.get('authorId', '')
+        && request.resource.data.get('author', {}).get('id', '')
+             == resource.data.get('author', {}).get('id', '')
+        && request.resource.data.get('author', {}).get('optimaId', '')
+             == resource.data.get('author', {}).get('optimaId', '')
+        && request.resource.data.get('author', {}).get('role', 'student')
+             == resource.data.get('author', {}).get('role', 'student')
+        && (isOwner(resource.data)
+              ? request.resource.data.get('author', {}).get('name', '')
+                  == callerProfile().get('name', '')
+              : request.resource.data.get('author', {}).get('name', '')
+                  == resource.data.get('author', {}).get('name', ''))
+        && request.resource.data.get('createdAt', '')
+             == resource.data.get('createdAt', '')
+        && request.resource.data.get('createdAtMs', 0)
+             == resource.data.get('createdAtMs', 0)
+        && request.resource.data.get('mediaKind', '')
+             == resource.data.get('mediaKind', '')
+        && request.resource.data.get('fileUrl', '')
+             == resource.data.get('fileUrl', '')
+        && request.resource.data.get('fileName', '')
+             == resource.data.get('fileName', '')
+        && request.resource.data.get('fileSize', 0)
+             == resource.data.get('fileSize', 0)
+        && request.resource.data.get('fileMimeType', '')
+             == resource.data.get('fileMimeType', '')
+        && request.resource.data.get('storagePath', '')
+             == resource.data.get('storagePath', '')
+        && request.resource.data.get('videoUrl', '')
+             == resource.data.get('videoUrl', '')
+        && request.resource.data.get('verification', {})
+             == resource.data.get('verification', {})
+        && request.resource.data.get('upvotes', 0)
+             == resource.data.get('upvotes', 0)
+        && request.resource.data.get('views', 0)
+             == resource.data.get('views', 0)
+        && request.resource.data.get('downloads', 0)
+             == resource.data.get('downloads', 0)
+        && request.resource.data.get('title', '').size() > 0
+        && request.resource.data.get('title', '').size() <= 200
+        && request.resource.data.get('summary', '').size() <= 5000
+        && request.resource.data.get('content', '').size() <= 5000
+        && request.resource.data.get('department', '').size() <= 120
+        && request.resource.data.get('courseCode', '').size() <= 40
+        && request.resource.data.get('courseTitle', '').size() <= 200
+        && request.resource.data.get('editedAtMs', 0)
+             <= request.time.toMillis() + 5 * 60 * 1000
+        && (request.resource.data.get('editedById', '')
+              == resource.data.get('editedById', '')
+            || request.resource.data.get('editedById', '') == request.auth.uid);
+      allow delete: if isAdmin()
+        || (isActiveUser() && isOwner(resource.data));
 
       // ---- Comments under a post --------------------------------------
       // resources/{resourceId}/comments/{commentId}. Counts are computed
@@ -219,9 +345,29 @@ service cloud.firestore {
           && request.resource.data.get('createdAtMs', 0)
                >= request.time.toMillis() - 24 * 60 * 60 * 1000;
 
-        // No editing comments. Delete: your own comment, any comment on
-        // your own post, or any comment as admin/super admin.
-        allow update: if false;
+        // Edit only your own comment, while active: content stays
+        // 1-1000 characters, authorship/Optima ID/role/creation time are
+        // immutable, and the displayed name must be your current profile
+        // name (so a name change can refresh old comments). Admins delete
+        // comments; they do not rewrite other students' words.
+        allow update: if isActiveUser()
+          && resource.data.get('authorId', '') == request.auth.uid
+          && request.resource.data.get('authorId', '') == request.auth.uid
+          && request.resource.data.get('authorOptimaId', '')
+               == resource.data.get('authorOptimaId', '')
+          && request.resource.data.get('authorRole', 'student')
+               == resource.data.get('authorRole', 'student')
+          && request.resource.data.get('authorName', '')
+               == callerProfile().get('name', '')
+          && request.resource.data.get('createdAtMs', 0)
+               == resource.data.get('createdAtMs', 0)
+          && request.resource.data.get('content', '').size() > 0
+          && request.resource.data.get('content', '').size() <= 1000
+          && request.resource.data.keys().hasOnly(
+               ['authorId', 'authorName', 'authorOptimaId', 'authorRole',
+                'content', 'createdAtMs', 'editedAtMs'])
+          && request.resource.data.get('editedAtMs', 0)
+               <= request.time.toMillis() + 5 * 60 * 1000;
         allow delete: if isAdmin()
           || (signedIn()
               && resource.data.get('authorId', '') == request.auth.uid)

@@ -39,6 +39,8 @@ import {
   startAfter,
   getCountFromServer,
   runTransaction,
+  writeBatch,
+  collectionGroup,
   type DocumentSnapshot,
 } from 'firebase/firestore';
 import {
@@ -160,6 +162,8 @@ export {
   startAfter,
   getCountFromServer,
   runTransaction,
+  writeBatch,
+  collectionGroup,
   storageRef,
   uploadBytesResumable,
   getDownloadURL,

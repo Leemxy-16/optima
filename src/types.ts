@@ -146,6 +146,9 @@ export interface AcademicResource {
   fileMimeType?: string;
   storagePath?: string;
   createdAtMs?: number;
+  /** Set when the author (or an admin) edits the post after posting. */
+  editedAtMs?: number;
+  editedById?: string;
   videoDuration?: string;
   videoPlatform?: 'youtube' | 'vimeo' | 'mit_ocw' | 'harvard_online' | 'direct';
   videoTimestamps?: { time: string; seconds: number; title: string; summary?: string }[];
@@ -319,4 +322,5 @@ export interface PostComment {
   authorRole: UserRole;
   content: string;
   createdAtMs: number;
+  editedAtMs?: number;
 }

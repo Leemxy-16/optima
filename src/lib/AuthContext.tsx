@@ -21,6 +21,7 @@ import {
 import { UserProfile } from '../types';
 import { AuthPrompt, GatedAction, promptForAction } from './accessControl';
 import { ensureOptimaId } from './identity';
+import { propagateAuthorSnapshot } from './social';
 
 export function getReputationTier(points: number): {
   tier: 'Bronze Scholar' | 'Silver Scholar' | 'Gold Contributor' | 'Emerald Fellow' | 'Diamond Mentor';
@@ -574,19 +575,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   /* ---------------------------------------------------------------------- */
 
   const updateProfile = async (inputFields: Partial<UserProfile>) => {
-    // Role, Optima ID and suspension are never self-service: roles and
-    // suspension are super-admin actions on OTHER accounts, and the
-    // Optima ID is claimed once via lib/identity. Firestore rules enforce
-    // this too; stripping here stops the client even attempting it.
+    // Protected fields are never self-service, even though the profile
+    // form only offers editable ones: identity (uid/email/phone), the
+    // Optima ID, role, suspension, points/tier, authenticity verdict and
+    // counters. Firestore rules enforce the same list server-side;
+    // stripping here stops the client even attempting it.
     const updatedFields = { ...inputFields };
-    delete updatedFields.role;
-    delete updatedFields.optimaId;
-    delete updatedFields.accountStatus;
-    const tierInfo = getReputationTier(updatedFields.reputationPoints ?? profile.reputationPoints);
+    const protectedKeys: (keyof UserProfile)[] = [
+      'uid', 'email', 'phoneNumber', 'isPhoneVerified', 'role', 'optimaId',
+      'accountStatus', 'reputationPoints', 'reputationTier',
+      'authenticityStatus', 'authenticityVerificationDate',
+      'authenticityAiConfidenceScore', 'studentIdDocumentUrl',
+      'verifiedContributionsCount', 'solvedDoubtsCount', 'studyStreakDays',
+      'createdAt',
+    ];
+    for (const key of protectedKeys) delete updatedFields[key];
+    const previousProfile = profile;
     const newProfile: UserProfile = {
       ...profile,
       ...updatedFields,
-      reputationTier: tierInfo.tier,
       updatedAt: new Date().toISOString(),
     };
     setProfile(newProfile);
@@ -594,9 +601,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (user) {
       cacheProfile(user.uid, newProfile);
       try {
-        await updateDoc(doc(db, 'users', user.uid), updatedFields);
+        await updateDoc(doc(db, 'users', user.uid), {
+          ...updatedFields,
+          updatedAt: newProfile.updatedAt,
+        });
       } catch (err) {
-        console.warn('Firestore update profile warning:', err);
+        // Roll back so the screen never shows a save that did not happen.
+        setProfile(previousProfile);
+        cacheProfile(user.uid, previousProfile);
+        throw new Error(
+          'Your changes could not be saved. Check your connection and try again. ' +
+          'If this continues, the updated Firestore rules may not be published yet.',
+        );
+      }
+      // Name/university/avatar edits refresh the author snapshot on recent
+      // posts and comments. Best effort: the profile itself already saved.
+      if (
+        updatedFields.name !== undefined
+        || updatedFields.avatar !== undefined
+        || updatedFields.university !== undefined
+        || updatedFields.department !== undefined
+        || updatedFields.major !== undefined
+        || updatedFields.academicYear !== undefined
+      ) {
+        try {
+          await propagateAuthorSnapshot(newProfile);
+        } catch (err) {
+          console.warn('Author snapshot refresh warning:', err);
+        }
       }
       return;
     }
@@ -615,35 +647,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (touched) writeGuestDraft(draft);
   };
 
-  const addReputationPoints = async (points: number, _reason?: string) => {
-    // Points only exist on real accounts. Every action that awards them is
-    // gated by requireAuth, so this is a backstop rather than the main check.
-    if (!user) return;
-    await updateProfile({ reputationPoints: (profile.reputationPoints || 0) + points });
+  const addReputationPoints = async (_points: number, _reason?: string) => {
+    // Reputation points are a protected field: students cannot award
+    // themselves points, and firestore.rules reject self-edits to them.
+    // Points must be granted by an admin/backend process, so this is a
+    // deliberate no-op until that exists rather than a fake local bump.
+    return;
   };
 
   const submitAuthenticityVerification = async (
     matricNumber: string,
     docName: string,
-    docDataUrl?: string
+    _docDataUrl?: string
   ): Promise<{ success: boolean; score: number }> => {
     if (!requireAuth('verify_authenticity')) return { success: false, score: 0 };
 
-    // Simulated Llama Vision OCR and institutional matric seal matching.
-    const aiConfidenceScore = 96 + Math.floor(Math.random() * 4); // 96-99%
+    // A student can record their matric number and document name, but the
+    // authenticity verdict itself is an admin decision: authenticityStatus,
+    // confidence score and points are protected fields in firestore.rules,
+    // so nobody can mark themselves verified.
     await updateProfile({
       matricNumber,
       studentIdDocumentName: docName,
-      studentIdDocumentUrl: docDataUrl,
-      authenticityStatus: 'verified',
-      authenticityVerificationDate: new Date().toLocaleDateString('en-US', {
-        month: 'short',
-        year: 'numeric',
-      }),
-      authenticityAiConfidenceScore: aiConfidenceScore,
-      reputationPoints: (profile.reputationPoints || 0) + 150,
     });
-    return { success: true, score: aiConfidenceScore };
+    return { success: true, score: 0 };
   };
 
   return (

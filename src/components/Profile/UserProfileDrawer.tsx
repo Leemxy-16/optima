@@ -57,9 +57,13 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ accessibil
   if (!isProfileDrawerOpen) return null;
 
   const handleSaveName = async () => {
-    if (tempName.trim()) {
+    if (tempName.trim().length < 2) return;
+    try {
       await updateProfile({ name: tempName.trim() });
       setIsEditingName(false);
+    } catch {
+      // Keep the editor open so the student can retry; profile rolled back.
+      window.alert('Your name could not be saved. Check your connection and try again.');
     }
   };
 
@@ -187,7 +191,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ accessibil
                         {profile.name}
                       </h3>
                       <button
-                        onClick={() => setIsEditingName(true)}
+                        onClick={() => { setTempName(profile.name); setIsEditingName(true); }}
                         className="p-1 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400"
                         title="Edit Display Name"
                       >
