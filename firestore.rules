@@ -29,6 +29,18 @@ service cloud.firestore {
       return signedIn() && ownerId(data) == request.auth.uid;
     }
 
+    // A message is private to its participants. The app's ChatMessage model
+    // carries senderId (and chatId); direct messages may also carry
+    // receiverId/recipientId, and group messages should carry
+    // participantIds so every member can read them.
+    function isMessageParticipant(data) {
+      return signedIn()
+        && (data.get('senderId', '') == request.auth.uid
+            || data.get('receiverId', '') == request.auth.uid
+            || data.get('recipientId', '') == request.auth.uid
+            || request.auth.uid in data.get('participantIds', []));
+    }
+
     // ---- User profiles -------------------------------------------------
     match /users/{userId} {
       // Public profiles: names/universities are shown across the network.
@@ -66,7 +78,9 @@ service cloud.firestore {
 
     // ---- Chat messages ---------------------------------------------------
     match /messages/{messageId} {
-      allow read: if true;
+      // Never public: only the sender, the named receiver/recipient,
+      // listed participants, or an admin may read a message.
+      allow read: if isAdmin() || isMessageParticipant(resource.data);
 
       // Send only as yourself.
       allow create: if signedIn()
