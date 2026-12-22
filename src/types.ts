@@ -22,6 +22,9 @@ export type ResourceType =
 
 export interface Author {
   id: string;
+  /** Public unique Optima ID, e.g. OPT-7K4QX2. Snapshot at post time. */
+  optimaId?: string;
+  role?: UserRole;
   name: string;
   avatar: string;
   university: string;
@@ -32,13 +35,18 @@ export interface Author {
   primarySkills: string[];
 }
 
-export type UserRole = 'student' | 'admin';
+export type UserRole = 'student' | 'admin' | 'super_admin';
+export type AccountStatus = 'active' | 'suspended';
 
 export interface UserProfile {
   uid: string;
-  /** Platform role. Defaults to 'student'; only an existing admin (or the
-   *  Firestore console bootstrap) may grant 'admin'. See firestore.rules. */
+  /** Platform role. Defaults to 'student'. Only a super_admin (or the
+   *  Firestore console bootstrap) may grant admin/super_admin. */
   role?: UserRole;
+  /** Unique public ID (OPT-XXXXXX), claimed once via the optimaIds
+   *  registry; cannot be changed or taken by another user. */
+  optimaId?: string;
+  accountStatus?: AccountStatus;
   email: string | null;
   phoneNumber?: string | null;
   isPhoneVerified?: boolean;
@@ -68,6 +76,7 @@ export interface UserProfile {
   isOnline?: boolean;
   createdAt: string;
   updatedAt?: string;
+  lastActiveAt?: string;
 }
 
 export interface VerificationResult {
@@ -296,5 +305,18 @@ export interface UniversityHubInfo {
 export interface Follow {
   followerId: string;
   followingId: string;
+  createdAtMs: number;
+}
+
+/** A comment under a student post: resources/{resourceId}/comments/{id}.
+ *  Counts are computed from this subcollection, never stored. */
+export interface PostComment {
+  id: string;
+  resourceId: string;
+  authorId: string;
+  authorName: string;
+  authorOptimaId: string;
+  authorRole: UserRole;
+  content: string;
   createdAtMs: number;
 }

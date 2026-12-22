@@ -6,6 +6,8 @@ import {
 import { AccessibilitySettings, AcademicResource } from '../../types';
 import { fetchFeedPage, formatBytes } from '../../lib/social';
 import { FollowButton } from '../Profile/FollowButton';
+import { RoleBadge } from '../Profile/RoleBadge';
+import { CommentSection } from './CommentSection';
 import type { DocumentSnapshot } from '../../lib/firebase';
 
 interface SocialFeedProps {
@@ -136,7 +138,13 @@ export const SocialFeed: React.FC<SocialFeedProps> = ({ accessibility, onOpenUpl
                   </span>
                 )}
                 <div className="min-w-0 flex-1">
-                  <h2 className="truncate text-sm font-bold">{post.author?.name || 'Student'}</h2>
+                  <h2 className="flex flex-wrap items-center gap-2 text-sm font-bold">
+                    <span className="truncate">{post.author?.name || 'Student'}</span>
+                    <RoleBadge role={post.author?.role} />
+                  </h2>
+                  {post.author?.optimaId && (
+                    <p className="font-mono text-[10px] text-slate-400">{post.author.optimaId}</p>
+                  )}
                   <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                     {[post.author?.university, post.department, post.courseCode].filter(Boolean).join(' • ')}
                   </p>
@@ -197,6 +205,8 @@ export const SocialFeed: React.FC<SocialFeedProps> = ({ accessibility, onOpenUpl
                   </a>
                 </div>
               )}
+
+              <CommentSection post={post} />
             </article>
           );
         })}

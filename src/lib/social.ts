@@ -12,7 +12,7 @@ import {
   getDocs, query, where, orderBy, limit, startAfter, getCountFromServer,
   storageRef, uploadBytesResumable, getDownloadURL, type DocumentSnapshot,
 } from './firebase';
-import type { AcademicResource, UserProfile } from '../types';
+import type { AcademicResource, PostComment, UserProfile } from '../types';
 
 /** Size limits: big enough for lecture PDFs/short phone videos, small
  *  enough that one post does not eat a student's data bundle. */
@@ -131,6 +131,8 @@ export async function publishResource(
     authorId: profile.uid,
     author: {
       id: profile.uid,
+      optimaId: profile.optimaId ?? '',
+      role: profile.role ?? 'student',
       name: profile.name,
       avatar: profile.avatar,
       university: profile.university || '',
@@ -222,4 +224,82 @@ export async function followCounts(uid: string): Promise<{
     getCountFromServer(query(collection(db, 'follows'), where('followerId', '==', uid))),
   ]);
   return { followers: followers.data().count, following: following.data().count };
+}
+
+/* ------------------------------- Comments ------------------------------- */
+/* Comments live under the post: resources/{resourceId}/comments/{id}.
+ * They load only when a student taps "Comments" (10 at a time, text only),
+ * and the count is computed from the subcollection, never stored, so it
+ * cannot be forged. firestore.rules enforce: create only as yourself with
+ * your real Optima ID/role, 1-1000 characters, delete only your own
+ * comment, a comment on your own post, or any comment as admin. */
+
+export const COMMENT_PAGE_SIZE = 10;
+export const MAX_COMMENT_CHARS = 1000;
+
+const commentsRef = (resourceId: string) =>
+  collection(db, 'resources', resourceId, 'comments');
+
+export async function commentCount(resourceId: string): Promise<number> {
+  const snap = await getCountFromServer(commentsRef(resourceId));
+  return snap.data().count;
+}
+
+export interface CommentPage {
+  comments: PostComment[];
+  cursor: DocumentSnapshot | null;
+  hasMore: boolean;
+}
+
+export async function fetchCommentPage(
+  resourceId: string,
+  cursor?: DocumentSnapshot | null,
+): Promise<CommentPage> {
+  const base = [commentsRef(resourceId), orderBy('createdAtMs', 'asc')];
+  const q = cursor
+    ? query(...(base as [any, any]), startAfter(cursor), limit(COMMENT_PAGE_SIZE))
+    : query(...(base as [any, any]), limit(COMMENT_PAGE_SIZE));
+  const snap = await getDocs(q);
+  return {
+    comments: snap.docs.map((d) => ({
+      ...(d.data() as Omit<PostComment, 'id' | 'resourceId'>),
+      id: d.id,
+      resourceId,
+    })),
+    cursor: snap.docs.length ? snap.docs[snap.docs.length - 1] : null,
+    hasMore: snap.docs.length === COMMENT_PAGE_SIZE,
+  };
+}
+
+export async function addComment(
+  profile: UserProfile,
+  resourceId: string,
+  content: string,
+): Promise<PostComment> {
+  const text = content.trim();
+  if (!profile.uid || profile.uid === 'guest') throw new Error('Sign in to comment.');
+  if (profile.accountStatus === 'suspended') {
+    throw new Error('Your account is suspended, so you cannot comment. Contact the admin.');
+  }
+  if (!text) throw new Error('Write something first.');
+  if (text.length > MAX_COMMENT_CHARS) {
+    throw new Error(`Comments are limited to ${MAX_COMMENT_CHARS} characters.`);
+  }
+  const data = {
+    authorId: profile.uid,
+    authorName: profile.name,
+    authorOptimaId: profile.optimaId ?? '',
+    authorRole: profile.role ?? 'student',
+    content: text,
+    createdAtMs: Date.now(),
+  };
+  const ref = await addDoc(commentsRef(resourceId), data);
+  return { ...data, id: ref.id, resourceId };
+}
+
+export async function deleteComment(
+  resourceId: string,
+  commentId: string,
+): Promise<void> {
+  await deleteDoc(doc(db, 'resources', resourceId, 'comments', commentId));
 }
