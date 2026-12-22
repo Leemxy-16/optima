@@ -57,7 +57,13 @@ service cloud.firestore {
         || (signedIn()
             && request.auth.uid == userId
             && request.resource.data.get('role', 'student')
-               == resource.data.get('role', 'student'));
+               == resource.data.get('role', 'student')
+            // Follower counts are computed from the follows collection and
+            // must never be written onto a profile.
+            && request.resource.data.get('followerCount', 0)
+               == resource.data.get('followerCount', 0)
+            && request.resource.data.get('followingCount', 0)
+               == resource.data.get('followingCount', 0));
 
       allow delete: if isAdmin();
     }
@@ -66,10 +72,16 @@ service cloud.firestore {
     match /resources/{resourceId} {
       allow read: if true;
 
-      // Signed-in create; if an owner id is supplied it must be the caller.
+      // Post only as yourself: authorId and author.id must be the caller,
+      // title is required, and declared file size must fit the low-data
+      // limits (documents/photos 20 MB, videos 50 MB; storage.rules
+      // enforces the real object size).
       allow create: if signedIn()
-        && (ownerId(request.resource.data) == ''
-            || ownerId(request.resource.data) == request.auth.uid);
+        && request.resource.data.get('authorId', '') == request.auth.uid
+        && request.resource.data.get('author', {}).get('id', '') == request.auth.uid
+        && request.resource.data.get('title', '').size() > 0
+        && request.resource.data.get('title', '').size() <= 200
+        && request.resource.data.get('fileSize', 0) <= 50 * 1024 * 1024;
 
       // Only the owner or an admin may change/remove a resource. This
       // replaces the old rule that let any signed-in user edit anything.
@@ -89,6 +101,26 @@ service cloud.firestore {
       // Edit/delete only your own messages; admins moderate any.
       allow update, delete: if isAdmin()
         || (signedIn() && resource.data.get('senderId', '') == request.auth.uid);
+    }
+
+    // ---- Follows ---------------------------------------------------------
+    // One document per relationship, id `${followerId}_${followingId}`.
+    // Counts are computed by querying this collection, so there is no
+    // stored count anyone can forge.
+    match /follows/{followId} {
+      allow read: if true;
+
+      allow create: if signedIn()
+        && request.resource.data.get('followerId', '') == request.auth.uid
+        && request.resource.data.get('followingId', '') != ''
+        && request.resource.data.get('followingId', '') != request.auth.uid
+        && followId == request.auth.uid + '_' + request.resource.data.get('followingId', '');
+
+      // Unfollow only your own follow; admins may moderate.
+      allow delete: if isAdmin()
+        || (signedIn() && resource.data.get('followerId', '') == request.auth.uid);
+
+      allow update: if false;
     }
 
     // Everything else is denied by default.

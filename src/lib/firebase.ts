@@ -19,6 +19,9 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   doc,
   setDoc,
   getDoc,
@@ -32,6 +35,10 @@ import {
   orderBy,
   limit,
   serverTimestamp,
+  where,
+  startAfter,
+  getCountFromServer,
+  type DocumentSnapshot,
 } from 'firebase/firestore';
 import {
   getAuth,
@@ -50,6 +57,13 @@ import {
   type ConfirmationResult,
   type User as FirebaseUser,
 } from 'firebase/auth';
+import {
+  getStorage,
+  ref as storageRef,
+  uploadBytesResumable,
+  getDownloadURL,
+  type FirebaseStorage,
+} from 'firebase/storage';
 
 const env = import.meta.env;
 
@@ -94,8 +108,27 @@ export const firebaseExtras = {
 // Initialize Firebase App singleton
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 
-export const db = getFirestore(app, firebaseExtras.firestoreDatabaseId || undefined);
+// Offline cache: on low data, previously seen feed/profile documents are
+// served from the device instead of being downloaded again.
+export const db = (() => {
+  try {
+    return initializeFirestore(
+      app,
+      { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) },
+      firebaseExtras.firestoreDatabaseId || undefined,
+    );
+  } catch {
+    return getFirestore(app, firebaseExtras.firestoreDatabaseId || undefined);
+  }
+})();
+
 export const auth = getAuth(app);
+
+/** Null when no storage bucket is configured; posting then explains the
+ *  Firebase console step instead of failing silently. */
+export const storage: FirebaseStorage | null = firebaseConfig.storageBucket
+  ? getStorage(app)
+  : null;
 
 // Survive tab closes and browser restarts. Without this the default is still
 // local on web, but pinning it makes the cross-device contract explicit and
@@ -107,7 +140,7 @@ setPersistence(auth, browserLocalPersistence).catch((err) => {
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-export type { FirebaseUser, ConfirmationResult };
+export type { FirebaseUser, ConfirmationResult, DocumentSnapshot };
 export {
   doc,
   setDoc,
@@ -122,6 +155,12 @@ export {
   orderBy,
   limit,
   serverTimestamp,
+  where,
+  startAfter,
+  getCountFromServer,
+  storageRef,
+  uploadBytesResumable,
+  getDownloadURL,
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
