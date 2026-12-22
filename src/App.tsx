@@ -10,7 +10,6 @@ import {
   ResourceType, 
   NavigationTab 
 } from './types';
-import { INITIAL_RESOURCES } from './data/initialData';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
 import { LowBandwidthBanner } from './components/LowBandwidthBanner';
@@ -87,15 +86,14 @@ export default function App() {
 
   // Resources State
   //
-  // Student uploads first, then the curated open-courseware catalogue. The
-  // catalogue means EduReels and the video feed are never empty on a fresh
-  // install, and it is ordered against the student's own department so a
-  // Mechanical Engineering student does not open Reels to a wall of React
-  // tutorials. See src/lib/youtubeService.ts.
-  const [resources, setResources] = useState<AcademicResource[]>(() => [
-    ...INITIAL_RESOURCES,
-    ...getCuratedVideoResourcesFor(profile.department),
-  ]);
+  // No seed/demo resources: the list starts with the curated
+  // open-courseware catalogue only, ordered against the student's own
+  // department so a Mechanical Engineering student does not open Reels to
+  // a wall of React tutorials. Student uploads are added to this list as
+  // they are created. See src/lib/youtubeService.ts.
+  const [resources, setResources] = useState<AcademicResource[]>(() =>
+    getCuratedVideoResourcesFor(profile.department),
+  );
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedCourse, setSelectedCourse] = useState<string | null>(null);
   const [selectedType, setSelectedType] = useState<ResourceType | 'all'>('all');
