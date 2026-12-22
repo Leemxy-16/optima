@@ -108,3 +108,23 @@ npm run dev            # AI calls need sign-in; or REQUIRE_AUTH=false npm run de
 
 Without `GEMINI_API_KEY`, AI endpoints return their built-in fallback
 answers (`isAiGenerated: false`) — useful offline, not real AI.
+
+
+## Student posting, followers and low data (added 22 Dec 2026)
+
+Phone posting needs Firebase Storage switched on once:
+
+1. Firebase console -> Build -> Storage -> Get started (choose the same
+   project/region as Firestore). This creates the storage bucket.
+2. Publish `storage.rules` (Storage -> Rules, paste the file, Publish) and
+   re-publish `firestore.rules` (Firestore Database -> Rules). The new
+   Firestore rules add the `follows` collection and require posts to be
+   made as yourself.
+3. Make sure `VITE_FIREBASE_STORAGE_BUCKET` is set in Render env vars
+   (value looks like `your_project.firebasestorage.app`), then redeploy.
+
+Until Storage is enabled, students can still post text material; file
+posts show a clear message instead of failing silently. Limits: documents
+and photos 20 MB, videos 50 MB, warning above 10 MB video. Feed loads 10
+posts at a time, videos play only on tap, Data Saver turns on automatically
+on slow/metered connections.

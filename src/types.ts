@@ -128,6 +128,15 @@ export interface AcademicResource {
     modernEquivalent: string;
   };
   videoUrl?: string;
+  /** Uploaded material (Firebase Storage) for phone-posted resources. */
+  authorId?: string;
+  mediaKind?: 'document' | 'video' | 'image' | 'text';
+  fileUrl?: string;
+  fileName?: string;
+  fileSize?: number;
+  fileMimeType?: string;
+  storagePath?: string;
+  createdAtMs?: number;
   videoDuration?: string;
   videoPlatform?: 'youtube' | 'vimeo' | 'mit_ocw' | 'harvard_online' | 'direct';
   videoTimestamps?: { time: string; seconds: number; title: string; summary?: string }[];
@@ -279,4 +288,13 @@ export interface UniversityHubInfo {
     badgeBg: string;
     badgeText: string;
   };
+}
+
+/** A follow relationship. Document id is `${followerId}_${followingId}`.
+ *  Counts are computed from this collection, never stored on the profile,
+ *  so nobody can forge their own follower count. */
+export interface Follow {
+  followerId: string;
+  followingId: string;
+  createdAtMs: number;
 }

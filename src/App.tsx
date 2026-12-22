@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { lazy, Suspense, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { 
   AcademicResource, 
   AccessibilitySettings, 
@@ -77,12 +77,23 @@ export default function App() {
   });
 
   // Accessibility State
-  const [accessibility, setAccessibility] = useState<AccessibilitySettings>({
-    highContrast: false,
-    dataSaverMode: false,
-    reducedMotion: false,
-    fontSize: 'normal',
+  // Low-data first: data saver defaults ON when the student saved it, or
+  // when the browser reports a slow / metered connection (2G/3G/save-data).
+  const [accessibility, setAccessibility] = useState<AccessibilitySettings>(() => {
+    let saved: string | null = null;
+    try { saved = localStorage.getItem('optima_data_saver'); } catch { /* ignore */ }
+    const conn = (navigator as any).connection;
+    const slow = Boolean(conn?.saveData || ['slow-2g', '2g', '3g'].includes(conn?.effectiveType));
+    return {
+      highContrast: false,
+      dataSaverMode: saved === null ? slow : saved === 'true',
+      reducedMotion: false,
+      fontSize: 'normal',
+    };
   });
+  useEffect(() => {
+    try { localStorage.setItem('optima_data_saver', String(accessibility.dataSaverMode)); } catch { /* ignore */ }
+  }, [accessibility.dataSaverMode]);
 
   // Resources State
   //
@@ -172,7 +183,7 @@ export default function App() {
 
   const handleAddResource = (newResData: Partial<AcademicResource>) => {
     const newResource: AcademicResource = {
-      id: 'res-' + Date.now(),
+      id: newResData.id || 'res-' + Date.now(),
       title: newResData.title || 'Untitled Resource',
       courseCode: newResData.courseCode || 'CS301',
       courseTitle: newResData.courseTitle || 'Computer Science Course',
@@ -221,7 +232,15 @@ export default function App() {
       videoPlatform: newResData.videoPlatform,
       videoTimestamps: newResData.videoTimestamps,
       isInstitutionalOER: newResData.isInstitutionalOER,
-      institutionalSource: newResData.institutionalSource
+      institutionalSource: newResData.institutionalSource,
+      authorId: newResData.authorId || profile.uid,
+      mediaKind: newResData.mediaKind,
+      fileUrl: newResData.fileUrl,
+      fileName: newResData.fileName,
+      fileSize: newResData.fileSize,
+      fileMimeType: newResData.fileMimeType,
+      storagePath: newResData.storagePath,
+      createdAtMs: newResData.createdAtMs,
     };
 
     setResources(prev => [newResource, ...prev]);

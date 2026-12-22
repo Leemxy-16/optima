@@ -2,17 +2,17 @@ import React from 'react';
 import { WifiOff, Zap, ShieldCheck, RefreshCw } from 'lucide-react';
 
 interface LowBandwidthBannerProps {
-  isDataSaver: boolean;
+  dataSaverMode: boolean;
   onDisable: () => void;
-  onRefreshCache: () => void;
+  onRefreshCache?: () => void;
 }
 
 export const LowBandwidthBanner: React.FC<LowBandwidthBannerProps> = ({
-  isDataSaver,
+  dataSaverMode,
   onDisable,
   onRefreshCache,
 }) => {
-  if (!isDataSaver) return null;
+  if (!dataSaverMode) return null;
 
   return (
     <aside
@@ -36,7 +36,7 @@ export const LowBandwidthBanner: React.FC<LowBandwidthBannerProps> = ({
         <div className="flex items-center gap-2 shrink-0">
           <button
             id="refresh-offline-cache-btn"
-            onClick={onRefreshCache}
+            onClick={onRefreshCache ?? (() => window.location.reload())}
             className="flex items-center gap-1 px-2 py-1 rounded bg-emerald-900 hover:bg-emerald-800 text-emerald-200 border border-emerald-700 text-[11px] font-medium transition-colors"
           >
             <RefreshCw className="w-3 h-3" />
