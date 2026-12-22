@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useAuth, getReputationTier } from '../../lib/AuthContext';
 import { AccessibilitySettings } from '../../types';
+import { RoleBadge } from './RoleBadge';
 
 interface UserProfileDrawerProps {
   accessibility: AccessibilitySettings;
@@ -200,10 +201,26 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ accessibil
                     <span>{profile.university}</span>
                   </p>
 
-                  <div className="flex items-center gap-2 mt-2">
+                  <div className="flex flex-wrap items-center gap-2 mt-2">
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${tier.badgeColor}`}>
                       {tier.tier}
                     </span>
+                    <RoleBadge role={profile.role} />
+                    {profile.optimaId && (
+                      <button
+                        type="button"
+                        title="Copy your unique Optima ID"
+                        onClick={() => { void navigator.clipboard?.writeText(profile.optimaId ?? ''); }}
+                        className="rounded-full border border-slate-300 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
+                      >
+                        {profile.optimaId} ⧉
+                      </button>
+                    )}
+                    {profile.accountStatus === 'suspended' && (
+                      <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-extrabold text-red-700 dark:bg-red-950 dark:text-red-300">
+                        Suspended
+                      </span>
+                    )}
                     <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
                       {profile.academicYear || '300 Level'}
                     </span>

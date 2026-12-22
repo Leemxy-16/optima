@@ -20,6 +20,7 @@ import {
 } from './firebase';
 import { UserProfile } from '../types';
 import { AuthPrompt, GatedAction, promptForAction } from './accessControl';
+import { ensureOptimaId } from './identity';
 
 export function getReputationTier(points: number): {
   tier: 'Bronze Scholar' | 'Silver Scholar' | 'Gold Contributor' | 'Emerald Fellow' | 'Diamond Mentor';
@@ -178,8 +179,10 @@ interface AuthContextType {
   loading: boolean;
   /** True whenever there is no Firebase user — i.e. Guest Mode is active. */
   isGuest: boolean;
-  /** True only when the signed-in profile has role 'admin' in Firestore. */
+  /** True for admin and super_admin profiles (moderation power). */
   isAdmin: boolean;
+  /** True only for role 'super_admin': role changes, suspension, accounts. */
+  isSuperAdmin: boolean;
   /** True while a signed-in user's Firestore profile is still being fetched. */
   profileSyncing: boolean;
   signInWithGoogle: () => Promise<void>;
@@ -220,7 +223,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [authPrompt, setAuthPrompt] = useState<AuthPrompt | null>(null);
 
   const isGuest = !user;
-  const isAdmin = Boolean(user) && profile.role === 'admin';
+  const isSuperAdmin = Boolean(user) && profile.role === 'super_admin'
+    && profile.accountStatus !== 'suspended';
+  const isAdmin = Boolean(user) && profile.accountStatus !== 'suspended'
+    && (profile.role === 'admin' || profile.role === 'super_admin');
 
   /** Live phone-auth handle between "send OTP" and "confirm OTP". */
   const confirmationRef = useRef<ConfirmationResult | null>(null);
@@ -332,6 +338,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.warn('Could not read user doc from Firestore, using local cache:', err);
       } finally {
         setProfileSyncing(false);
+      }
+
+      // Unique public ID: claim one for new accounts and for existing
+      // accounts created before Optima IDs existed. Also stamp last
+      // active for the admin account records. Best effort: a failure here
+      // (offline, rules not yet published) must not block sign-in.
+      try {
+        const optimaId = await ensureOptimaId(currentUser.uid);
+        if (optimaId) {
+          setProfile((prev) => (prev.uid === currentUser.uid
+            ? { ...prev, optimaId }
+            : prev));
+        }
+        await updateDoc(userRef, { lastActiveAt: new Date().toISOString() });
+      } catch (err) {
+        console.warn('Optima ID / last-active update deferred:', err);
       }
 
       // Keep this device live with any change made from another one.
@@ -552,12 +574,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   /* ---------------------------------------------------------------------- */
 
   const updateProfile = async (inputFields: Partial<UserProfile>) => {
-    // Role changes are admin-only. Firestore rules enforce this too; stripping
-    // here stops a student client even attempting self-promotion.
+    // Role, Optima ID and suspension are never self-service: roles and
+    // suspension are super-admin actions on OTHER accounts, and the
+    // Optima ID is claimed once via lib/identity. Firestore rules enforce
+    // this too; stripping here stops the client even attempting it.
     const updatedFields = { ...inputFields };
-    if (updatedFields.role !== undefined && profile.role !== 'admin') {
-      delete updatedFields.role;
-    }
+    delete updatedFields.role;
+    delete updatedFields.optimaId;
+    delete updatedFields.accountStatus;
     const tierInfo = getReputationTier(updatedFields.reputationPoints ?? profile.reputationPoints);
     const newProfile: UserProfile = {
       ...profile,
@@ -630,6 +654,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loading,
         isGuest,
         isAdmin,
+        isSuperAdmin,
         profileSyncing,
         signInWithGoogle,
         signInWithPhone,

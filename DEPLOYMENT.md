@@ -71,18 +71,26 @@ Either:
 
 Until these rules are published, the old open rules still apply.
 
-## 5. Bootstrap yourself as the first admin (only you can do this)
+## 5. Bootstrap yourself as super admin (only you can do this)
 
-Nobody can self-promote in the app — that is deliberate.
+Nobody can self-promote in the app — that is deliberate. Roles are
+`student` < `admin` < `super_admin`:
+
+- **admin** — view account records, set authenticity status, delete any
+  post/comment/message. Cannot change roles or suspend accounts.
+- **super_admin** — everything admin can do, plus promote/demote admins
+  and super admins, suspend/reactivate accounts, delete account records.
+  A super admin cannot change their own role or suspend themselves.
 
 1. Open the deployed Optima and sign in once with your account. This creates
-   your `users/{uid}` profile document with `role: "student"`.
+   your `users/{uid}` profile document with `role: "student"` and claims
+   your unique Optima ID (`OPT-XXXXXX`).
 2. Firebase console > Firestore Database > Data > `users` > your document.
-3. Edit the `role` field to `admin` (add the field if it is missing).
-4. Reload Optima. The **Admin** tab now appears in the navigation — only
-   for admins. From there you can verify students, grant/remove admin, and
-   delete resources/messages. Firestore rules enforce the same boundary
-   server-side.
+3. Edit the `role` field to `super_admin` (add the field if it is missing).
+4. Reload Optima. The **Admin** tab now appears with a Super Admin badge.
+   From there you can search account records by name/email/Optima ID,
+   grant/remove admin, suspend accounts, and delete posts/comments/
+   messages. Firestore rules enforce the same boundaries server-side.
 
 ## 6. Verify checklist
 
@@ -128,3 +136,29 @@ posts show a clear message instead of failing silently. Limits: documents
 and photos 20 MB, videos 50 MB, warning above 10 MB video. Feed loads 10
 posts at a time, videos play only on tap, Data Saver turns on automatically
 on slow/metered connections.
+
+
+## Comments, unique IDs, account records, super admin (added 22 Dec 2026)
+
+Re-publish `firestore.rules` after deploying this version (Firestore
+Database -> Rules -> paste -> Publish). No new console collections to
+create by hand; the app creates them:
+
+- `resources/{id}/comments` — comments under each post. They load only
+  when tapped (10 at a time). Students delete their own comments, post
+  owners delete comments on their post, admins delete any comment.
+- `optimaIds/{OPT-XXXXXX}` — registry for unique public IDs. Every user
+  is assigned one automatically on sign-in (existing users included);
+  it shows on their profile, posts and comments and can be copied.
+  IDs cannot be changed or taken by another account.
+- Account records in the Admin tab show Optima ID, email, university/
+  department, role, joined/last-active dates, and post/follower counts
+  on tap. Lists load 20 at a time; Search ID finds an exact Optima ID.
+- Suspension (super admin only) blocks posting, commenting, following
+  and messaging through Firestore rules. It does not delete the
+  Firebase Auth sign-in; deleting an account record removes the profile
+  document only.
+
+Verify after publishing rules: a student cannot set their own role or
+Optima ID, an admin cannot promote anyone, a super admin can, and a
+suspended account's comment/post is denied.

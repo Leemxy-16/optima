@@ -7,13 +7,41 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Admin is a field on the caller's own profile document. The first
-    // admin is bootstrapped in the Firebase console (role: 'admin' on
-    // users/{uid}); the app itself can never self-promote anyone.
-    function isAdmin() {
+    function callerProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function callerExists() {
       return signedIn()
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'student') == 'admin';
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    // Role levels: student < admin < super_admin.
+    //  - admin: moderate any post/comment/message, view account records,
+    //    set authenticity status. Cannot change roles or suspend.
+    //  - super_admin: everything admin can do, plus promote/demote
+    //    admins and super admins, suspend/reactivate accounts, delete
+    //    account records.
+    // The first super admin is bootstrapped in the Firebase console
+    // (role: 'super_admin' on users/{uid}); the app can never self-promote
+    // anyone. A suspended admin/super admin loses admin power until
+    // reactivated.
+    function callerRole() {
+      return callerExists() ? callerProfile().get('role', 'student') : 'student';
+    }
+
+    function isActiveUser() {
+      return callerExists()
+        && callerProfile().get('accountStatus', 'active') != 'suspended';
+    }
+
+    function isSuperAdmin() {
+      return isActiveUser() && callerRole() == 'super_admin';
+    }
+
+    function isAdmin() {
+      return isActiveUser()
+        && (callerRole() == 'admin' || callerRole() == 'super_admin');
     }
 
     // Owner id may be stored flat (authorId / ownerId / uid) or nested in
@@ -41,51 +69,166 @@ service cloud.firestore {
             || request.auth.uid in data.get('participantIds', []));
     }
 
-    // ---- User profiles -------------------------------------------------
-    match /users/{userId} {
-      // Public profiles: names/universities are shown across the network.
-      allow read: if true;
-
-      // Create only your own profile, and only as a student.
-      allow create: if signedIn()
-        && request.auth.uid == userId
-        && request.resource.data.get('role', 'student') == 'student';
-
-      // Update your own profile but never your own role; admins may update
-      // any profile including role and authenticity status.
-      allow update: if isAdmin()
-        || (signedIn()
-            && request.auth.uid == userId
-            && request.resource.data.get('role', 'student')
-               == resource.data.get('role', 'student')
-            // Follower counts are computed from the follows collection and
-            // must never be written onto a profile.
-            && request.resource.data.get('followerCount', 0)
-               == resource.data.get('followerCount', 0)
-            && request.resource.data.get('followingCount', 0)
-               == resource.data.get('followingCount', 0));
-
-      allow delete: if isAdmin();
+    function validOptimaId(id) {
+      return id is string && id.matches('^OPT-[A-HJ-NP-Z2-9]{6}$');
     }
 
-    // ---- Academic resources --------------------------------------------
+    // Fields nobody may forge or change on a profile through the app:
+    // role (super-admin only, on other accounts), optimaId (claimed once),
+    // accountStatus (super-admin only), follower counts (computed).
+    function protectedFieldsUnchanged() {
+      return request.resource.data.get('role', 'student')
+               == resource.data.get('role', 'student')
+        && request.resource.data.get('optimaId', '')
+               == resource.data.get('optimaId', '')
+        && request.resource.data.get('accountStatus', 'active')
+               == resource.data.get('accountStatus', 'active')
+        && request.resource.data.get('followerCount', 0)
+               == resource.data.get('followerCount', 0)
+        && request.resource.data.get('followingCount', 0)
+               == resource.data.get('followingCount', 0);
+    }
+
+    // ---- Unique Optima ID registry -------------------------------------
+    // Document id is the public ID itself (OPT-XXXXXX), value { uid }.
+    // Claimed in one transaction with users/{uid}.optimaId, so an ID can
+    // never belong to two accounts.
+    match /optimaIds/{optimaId} {
+      allow read: if true;
+
+      allow create: if signedIn()
+        && validOptimaId(optimaId)
+        && request.resource.data.keys().hasOnly(['uid', 'createdAtMs'])
+        && request.resource.data.get('uid', '') == request.auth.uid
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+             .data.get('optimaId', '') == optimaId;
+
+      allow update: if false;
+      allow delete: if isSuperAdmin();
+    }
+
+    // ---- User profiles / account records --------------------------------
+    match /users/{userId} {
+      // Public profiles: names, universities and Optima IDs are shown
+      // across the network. Admins read the same records in the dashboard.
+      allow read: if true;
+
+      // Create only your own profile, only as an active student, and
+      // without an Optima ID (that is claimed right after, via the
+      // registry transaction).
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.get('role', 'student') == 'student'
+        && request.resource.data.get('optimaId', '') == ''
+        && request.resource.data.get('accountStatus', 'active') == 'active';
+
+      allow update: if
+        // Super admin manages OTHER accounts: roles, suspension, status.
+        // Never their own role/status here, so they cannot lock the
+        // platform out. Optima IDs and follower counts stay immutable.
+        (isSuperAdmin()
+          && request.auth.uid != userId
+          && request.resource.data.get('role', 'student')
+               in ['student', 'admin', 'super_admin']
+          && request.resource.data.get('accountStatus', 'active')
+               in ['active', 'suspended']
+          && request.resource.data.get('optimaId', '')
+               == resource.data.get('optimaId', '')
+          && request.resource.data.get('followerCount', 0)
+               == resource.data.get('followerCount', 0)
+          && request.resource.data.get('followingCount', 0)
+               == resource.data.get('followingCount', 0))
+        // Normal admin: moderation fields only (e.g. authenticity
+        // status), never on a super admin, never role/ID/suspension.
+        || (isAdmin()
+          && resource.data.get('role', 'student') != 'super_admin'
+          && protectedFieldsUnchanged())
+        // Own profile: everything except protected fields — plus the
+        // one-time Optima ID claim, where the registry document created
+        // in the same transaction must name the caller.
+        || (signedIn()
+          && request.auth.uid == userId
+          && request.resource.data.get('role', 'student')
+               == resource.data.get('role', 'student')
+          && request.resource.data.get('accountStatus', 'active')
+               == resource.data.get('accountStatus', 'active')
+          && request.resource.data.get('followerCount', 0)
+               == resource.data.get('followerCount', 0)
+          && request.resource.data.get('followingCount', 0)
+               == resource.data.get('followingCount', 0)
+          && (request.resource.data.get('optimaId', '')
+                == resource.data.get('optimaId', '')
+              || (resource.data.get('optimaId', '') == ''
+                  && validOptimaId(request.resource.data.get('optimaId', ''))
+                  && existsAfter(/databases/$(database)/documents/optimaIds/$(request.resource.data.get('optimaId', '')))
+                  && getAfter(/databases/$(database)/documents/optimaIds/$(request.resource.data.get('optimaId', '')))
+                       .data.get('uid', '') == request.auth.uid)));
+
+      // Only a super admin deletes account records, never their own.
+      allow delete: if isSuperAdmin() && request.auth.uid != userId;
+    }
+
+    // ---- Academic resources (student posts) -----------------------------
     match /resources/{resourceId} {
       allow read: if true;
 
-      // Post only as yourself: authorId and author.id must be the caller,
-      // title is required, and declared file size must fit the low-data
-      // limits (documents/photos 20 MB, videos 50 MB; storage.rules
-      // enforces the real object size).
-      allow create: if signedIn()
+      // Post only as yourself, while active: authorId, author.id, the
+      // author Optima ID snapshot and role snapshot must all be really
+      // yours, title is required, and declared file size must fit the
+      // low-data limits (documents/photos 20 MB, videos 50 MB;
+      // storage.rules enforces the real object size).
+      allow create: if isActiveUser()
         && request.resource.data.get('authorId', '') == request.auth.uid
         && request.resource.data.get('author', {}).get('id', '') == request.auth.uid
+        && request.resource.data.get('author', {}).get('optimaId', '')
+             == callerProfile().get('optimaId', '')
+        && request.resource.data.get('author', {}).get('role', 'student')
+             == callerRole()
         && request.resource.data.get('title', '').size() > 0
         && request.resource.data.get('title', '').size() <= 200
         && request.resource.data.get('fileSize', 0) <= 50 * 1024 * 1024;
 
-      // Only the owner or an admin may change/remove a resource. This
-      // replaces the old rule that let any signed-in user edit anything.
-      allow update, delete: if isAdmin() || isOwner(resource.data);
+      // Owner (while active) or admin may change/remove a post. Authorship
+      // can never be reassigned through an update.
+      allow update: if (isAdmin() || (isActiveUser() && isOwner(resource.data)))
+        && ownerId(request.resource.data) == ownerId(resource.data);
+      allow delete: if isAdmin() || isOwner(resource.data);
+
+      // ---- Comments under a post --------------------------------------
+      // resources/{resourceId}/comments/{commentId}. Counts are computed
+      // from this subcollection, never stored, so they cannot be forged.
+      match /comments/{commentId} {
+        allow read: if true;
+
+        // Comment only as yourself, while active, with your real name,
+        // Optima ID and role; 1-1000 characters; no extra fields.
+        allow create: if isActiveUser()
+          && request.resource.data.keys().hasOnly(
+               ['authorId', 'authorName', 'authorOptimaId', 'authorRole',
+                'content', 'createdAtMs'])
+          && request.resource.data.get('authorId', '') == request.auth.uid
+          && request.resource.data.get('authorName', '')
+               == callerProfile().get('name', '')
+          && request.resource.data.get('authorOptimaId', '')
+               == callerProfile().get('optimaId', '')
+          && request.resource.data.get('authorRole', 'student') == callerRole()
+          && request.resource.data.get('content', '').size() > 0
+          && request.resource.data.get('content', '').size() <= 1000
+          && request.resource.data.get('createdAtMs', 0)
+               <= request.time.toMillis() + 5 * 60 * 1000
+          && request.resource.data.get('createdAtMs', 0)
+               >= request.time.toMillis() - 24 * 60 * 60 * 1000;
+
+        // No editing comments. Delete: your own comment, any comment on
+        // your own post, or any comment as admin/super admin.
+        allow update: if false;
+        allow delete: if isAdmin()
+          || (signedIn()
+              && resource.data.get('authorId', '') == request.auth.uid)
+          || (signedIn()
+              && ownerId(get(/databases/$(database)/documents/resources/$(resourceId)).data)
+                   == request.auth.uid);
+      }
     }
 
     // ---- Chat messages ---------------------------------------------------
@@ -94,8 +237,8 @@ service cloud.firestore {
       // listed participants, or an admin may read a message.
       allow read: if isAdmin() || isMessageParticipant(resource.data);
 
-      // Send only as yourself.
-      allow create: if signedIn()
+      // Send only as yourself, while active.
+      allow create: if isActiveUser()
         && request.resource.data.get('senderId', request.auth.uid) == request.auth.uid;
 
       // Edit/delete only your own messages; admins moderate any.
@@ -110,7 +253,7 @@ service cloud.firestore {
     match /follows/{followId} {
       allow read: if true;
 
-      allow create: if signedIn()
+      allow create: if isActiveUser()
         && request.resource.data.get('followerId', '') == request.auth.uid
         && request.resource.data.get('followingId', '') != ''
         && request.resource.data.get('followingId', '') != request.auth.uid
