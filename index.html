@@ -1,89 +1,40 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Optima — Low-Data Learning Resources Network (Preview Demo)</title>
-<meta name="description" content="Optima preview demo: a low-data learning resources network where students share documents, photos, videos and writing from their phones, follow classmates, comment, and learn safely with admin moderation.">
-<style>
-:root{--bg:#06110b;--panel:#0b1f14;--panel2:#0e2a1a;--line:#1d4a30;--green:#22c55e;--green2:#4ade80;--text:#ecfdf5;--muted:#a7c4b2;--gold:#facc15}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
-a{color:var(--green2)}header{position:sticky;top:0;background:rgba(6,17,11,.95);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;z-index:5}
-.logo{font-size:26px;font-weight:800}.logo span{color:var(--green)}
-.badge{background:var(--gold);color:#111;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}
-.wrap{max-width:980px;margin:0 auto;padding:16px}
-.hero{background:linear-gradient(135deg,var(--panel2),#052e16);border:1px solid var(--line);border-radius:20px;padding:22px}
-.hero h1{margin:0 0 8px;font-size:30px;line-height:1.15}.hero p{color:var(--muted);line-height:1.55}
-.grid{display:grid;grid-template-columns:1fr;gap:16px;margin-top:16px}@media(min-width:760px){.grid{grid-template-columns:2fr 1fr}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px}
-.card h2{margin:0 0 10px;font-size:19px}.muted{color:var(--muted);line-height:1.5}
-.pills{display:flex;flex-wrap:wrap;gap:8px}.pill{border:1px solid var(--line);background:var(--panel2);padding:6px 11px;border-radius:999px;font-size:13px}
-.stories{display:flex;gap:14px;overflow-x:auto;padding-bottom:4px}.story{text-align:center;font-size:12px;color:var(--muted);min-width:64px}
-.avatar{width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,var(--green),#14532d);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;margin:0 auto 5px;color:#04150a;border:2px solid var(--green2)}
-textarea{width:100%;background:#04150a;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;min-height:74px}
-button{background:var(--green);color:#04150a;border:0;border-radius:999px;padding:9px 16px;font-weight:700;cursor:pointer}
-button.ghost{background:transparent;color:var(--green2);border:1px solid var(--line)}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.between{justify-content:space-between}
-.posthead{display:flex;gap:10px;align-items:center}.posthead .avatar{width:42px;height:42px;margin:0;font-size:15px}
-.opt{color:var(--gold);font-size:12px;font-weight:700}.filebox{background:#04150a;border:1px dashed var(--line);border-radius:12px;padding:12px;margin:10px 0}
-.comment{background:#04150a;border-radius:10px;padding:8px 11px;margin-top:8px;font-size:14px}
-.switch{display:flex;justify-content:space-between;align-items:center;gap:10px}
-footer{color:var(--muted);text-align:center;padding:24px 16px 40px;line-height:1.6}
-</style>
-</head>
-<body>
-<header><div class="logo">Opti<span>ma</span></div><div class="badge">PREVIEW DEMO</div></header>
-<main class="wrap">
-<section class="hero">
-<h1>Learn together, even on low data.</h1>
-<p><strong>Optima</strong> is a learning resources network for students. Share documents, photos, videos and writing from your phone, follow classmates, comment under posts, and find trusted materials fast — with no autoplay, file-size warnings and Data Saver to protect your data.</p>
-<p class="muted">This page is an honest preview demo with sample data, hosted before real deployment. Try it: write a post below, like, comment and follow — everything works locally in your browser. The secured AI study-assistant backend is built; live deployment is the next step.</p>
-<div class="pills"><span class="pill">📄 Documents</span><span class="pill">📷 Photos</span><span class="pill">🎬 Tap-to-play video</span><span class="pill">✍️ Writing</span><span class="pill">🪪 Unique OPT ID</span><span class="pill">🛡️ Admin moderation</span><span class="pill">📶 Low-data first</span></div>
-</section>
-
-<div class="grid">
-<div>
-<section class="card"><h2>Study circles</h2><div class="stories" id="stories"></div></section>
-
-<section class="card"><h2>Share learning material</h2>
-<textarea id="composer" placeholder="Share notes, a past question, or a helpful explanation…"></textarea>
-<div class="row" style="margin-top:10px"><button class="ghost" type="button">📄 Document</button><button class="ghost" type="button">📷 Photo</button><button class="ghost" type="button">🎬 Video</button><button id="postBtn" type="button">Post to feed</button></div>
-<p class="muted" style="font-size:13px">In the real app, phone posting saves to Firebase Storage + Firestore. In this demo, your post appears in the feed below only.</p></section>
-
-<section><h2 style="margin:4px 0 12px">Student feed</h2><div id="feed"></div></section>
-</div>
-
-<aside>
-<section class="card"><div class="switch"><div><h2 style="margin:0">Data Saver</h2><p class="muted" style="margin:4px 0 0">No autoplay · tap-to-show images · file size before playing · offline cache · photo compression</p></div><button id="saverBtn" type="button">On</button></div><p class="muted" id="saverNote">Data Saver is ON: heavy media waits for your tap.</p></section>
-
-<section class="card"><h2>Trending courses</h2><div class="pills"><span class="pill">Mathematics</span><span class="pill">Computer Science</span><span class="pill">English</span><span class="pill">Biology</span><span class="pill">Physics</span><span class="pill">Chemistry</span></div></section>
-
-<section class="card"><h2>Who to follow</h2><div id="suggest"></div></section>
-
-<section class="card"><h2>🤖 AI study assistant</h2><p class="muted">Backend built with Express, Firebase ID-token authentication and rate limiting, with the Gemini key kept server-only. Signed-out and fake-token requests were tested and rejected. It is <strong>not live yet</strong> — deployment is the next Phase 0 step, so this demo does not pretend to chat.</p></section>
-
-<section class="card"><h2>🛡️ Trust &amp; safety</h2><p class="muted">Every student gets a unique OPT-XXXXXX ID. Admins keep account records and moderate users, posts and messages. A super admin controls promotion, suspension and deletion with lockout protection.</p></section>
-</aside>
-</div>
-</main>
-<footer>Optima — built / preview stage, not yet live or earning.<br>Code: <a href="https://github.com/Leemxy-16/optima">github.com/Leemxy-16/optima</a> · Demo data only on this page.</footer>
-<script>
-const people=[["Aisha B.","OPT-4F8K2A","Mathematics"],["Yusuf M.","OPT-9Q1D7C","Computer Science"],["Fatima S.","OPT-2M6X8P","Biology"],["Ibrahim T.","OPT-7R3N5K","Physics"]];
-document.getElementById('stories').innerHTML=people.map(p=>`<div class="story"><div class="avatar">${p[0][0]}</div>${p[0]}<br>${p[2]}</div>`).join('');
-document.getElementById('suggest').innerHTML=people.map((p,i)=>`<div class="row between" style="margin:10px 0"><div><strong>${p[0]}</strong><br><span class="opt">${p[1]}</span> <span class="muted">${p[2]}</span></div><button class="ghost follow" type="button">Follow</button></div>`).join('');
-let posts=[
-{name:"Aisha B.",opt:"OPT-4F8K2A",course:"Mathematics",text:"Quadratic equations made simple: factorise first, then check with the formula. Full worked notes attached.",file:"📄 quadratic-notes.pdf · 240 KB · tap to download",likes:18,comments:["Yusuf M.: This finally clicked for me, thank you!"]},
-{name:"Yusuf M.",opt:"OPT-9Q1D7C",course:"Computer Science",text:"Linux basics for beginners: pwd shows where you are, ls shows what is here, cd moves you. Short video, size shown before you play.",file:"🎬 linux-basics.mp4 · 3.1 MB · tap to play (no autoplay)",likes:26,comments:["Fatima S.: Clear and small file. Perfect for low data."]},
-{name:"Fatima S.",opt:"OPT-2M6X8P",course:"Biology",text:"Photosynthesis summary diagram from today's class — tap to show the image only when you are ready to spend data.",file:"📷 photosynthesis.jpg · 180 KB · tap to show",likes:12,comments:[]}
-];
-function render(){document.getElementById('feed').innerHTML=posts.map((p,i)=>`<article class="card"><div class="posthead"><div class="avatar">${p.name[0]}</div><div><strong>${p.name}</strong> <span class="opt">${p.opt}</span><br><span class="muted">${p.course}</span></div></div><p>${p.text}</p><div class="filebox">${p.file}</div><div class="row"><button class="ghost like" data-i="${i}" type="button">♥ ${p.likes}</button><button class="ghost commentBtn" data-i="${i}" type="button">💬 Comment</button><button class="ghost follow" type="button">Follow</button></div><div>${p.comments.map(c=>`<div class="comment">${c}</div>`).join('')}</div></article>`).join('');
-document.querySelectorAll('.like').forEach(b=>b.onclick=()=>{posts[b.dataset.i].likes++;render()});
-document.querySelectorAll('.commentBtn').forEach(b=>b.onclick=()=>{posts[b.dataset.i].comments.push("You: Helpful, thank you for sharing!");render()});
-bindFollow();}
-function bindFollow(){document.querySelectorAll('.follow').forEach(b=>b.onclick=()=>{b.textContent=b.textContent==='Follow'?'Following ✓':'Follow'})}
-render();
-document.getElementById('postBtn').onclick=()=>{const t=document.getElementById('composer').value.trim();if(!t)return;posts.unshift({name:"You (demo student)",opt:"OPT-DEMO01",course:"Your post",text:t.replace(/</g,"&lt;"),file:"✍️ Writing post · demo only, not saved",likes:0,comments:[]});document.getElementById('composer').value='';render();window.scrollTo({top:600,behavior:'smooth'})};
-let saver=true;document.getElementById('saverBtn').onclick=e=>{saver=!saver;e.target.textContent=saver?'On':'Off';document.getElementById('saverNote').textContent=saver?'Data Saver is ON: heavy media waits for your tap.':'Data Saver is OFF in this demo. In the real app it also turns on automatically on slow networks.'};
-</script>
-</body>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Optima Learning Resources Network | Academic Knowledge, University Hubs & Peer Chat</title>
+    <meta name="description" content="Optima Learning Resources Network: Sign in with Google to sync reputation points across devices, join university channels, collaborate with peers worldwide, and chat in educational groups or 1-on-1 for topic clarity." />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+      /**
+       * First-paint theme resolution. Runs before the stylesheet paints so the
+       * app never flashes light mode before React mounts. Mirrors the logic in
+       * src/lib/ThemeContext.tsx — keep the storage key in sync.
+       */
+      (function () {
+        try {
+          var stored = localStorage.getItem('optima_theme');
+          var mode = stored === 'light' || stored === 'dark' ? stored : 'system';
+          var isDark =
+            mode === 'dark' ||
+            (mode === 'system' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', isDark);
+          document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+        } catch (e) {
+          /* Storage blocked (private mode / embedded webview): fall back to light. */
+        }
+      })();
+    </script>
+    <script type="module" crossorigin src="/optima/assets/index-BjrGHp9W.js"></script>
+    <link rel="stylesheet" crossorigin href="/optima/assets/index-CU48lKe3.css">
+  </head>
+  <body class="h-full bg-slate-50 text-slate-900 antialiased selection:bg-indigo-500 selection:text-white dark:bg-slate-950 dark:text-slate-100">
+    <div id="root" class="h-full"></div>
+  </body>
 </html>
+

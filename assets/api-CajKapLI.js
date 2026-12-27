@@ -1,0 +1,1 @@
+import{z as o}from"./index-BjrGHp9W.js";async function c(n,t={}){const e=new Headers(t.headers??{});!e.has("Content-Type")&&t.body&&e.set("Content-Type","application/json");const a=o.currentUser;if(a)try{const r=await a.getIdToken();e.set("Authorization",`Bearer ${r}`)}catch{}return fetch(n,{...t,headers:e})}export{c as a};
